@@ -10,6 +10,8 @@
  */
 
 export type Photo = { src: string; alt: string; label: string };
+/** One memory in the collage. `tile` is the small version in the collage; `full` is the sharper one she sees when she taps it. */
+export type Moment = { type: 'photo' | 'video'; tile: string; full: string; poster?: string; alt: string };
 
 export const content = {
   her: 'Anita',
@@ -125,11 +127,16 @@ export const content = {
   /* 9 · Moments */
   moments: {
     heading: 'Moments I keep on replay',
-    photos: [
-      { src: '', alt: 'Moment one', label: 'Photo', caption: '[that night]' }, // 📷 ✍️
-      { src: '', alt: 'Moment two', label: 'Photo', caption: '[our trip]' }, // 📷 ✍️
-      { src: '', alt: 'Moment three', label: 'Photo', caption: '[you, being you]' }, // 📷 ✍️
-    ],
+    // 📷🎬 A 3 × 2 collage, in this order: left to right, top row first. Files live in public/moments.
+    //    Videos play silently on a loop (the song keeps playing over them). She can tap any one to see it full screen.
+    items: [
+      { type: 'video', tile: 'moments/moment-1-tile.mp4', poster: 'moments/moment-1-tile.jpg', full: 'moments/moment-1.mp4', alt: 'Two ghosts under the sheets' },
+      { type: 'photo', tile: 'moments/moment-2-tile.jpg', full: 'moments/moment-2.jpg', alt: 'Us in the mirror' },
+      { type: 'video', tile: 'moments/moment-3-tile.mp4', poster: 'moments/moment-3-tile.jpg', full: 'moments/moment-3.mp4', alt: 'You in your sunglasses' },
+      { type: 'photo', tile: 'moments/moment-4-tile.jpg', full: 'moments/moment-4.jpg', alt: 'You with a flower in your hair' },
+      { type: 'video', tile: 'moments/moment-5-tile.mp4', poster: 'moments/moment-5-tile.jpg', full: 'moments/moment-5.mp4', alt: 'Our selfie together' },
+      { type: 'video', tile: 'moments/moment-6-tile.mp4', poster: 'moments/moment-6-tile.jpg', full: 'moments/moment-6.mp4', alt: 'You in your green dress' },
+    ] as Moment[],
     pill: '974 photos sent to each other', // from chat
   },
 

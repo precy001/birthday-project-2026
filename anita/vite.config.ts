@@ -50,6 +50,8 @@ export default defineConfig({
       },
       workbox: {
         globPatterns: ['**/*.{js,css,html,woff2,svg,png,jpg,jpeg,webp,avif}'],
+        // full-size memory photos load only when she taps one; the small collage versions are kept offline
+        globIgnores: ['**/moments/moment-[0-9].jpg'],
         maximumFileSizeToCacheInBytes: 8 * 1024 * 1024,
         navigateFallback: 'index.html',
         cleanupOutdatedCaches: true,

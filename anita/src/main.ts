@@ -17,6 +17,10 @@ app.innerHTML = `<div class="frame"><div class="stage" role="region" aria-rolede
 <button class="sound" data-action="sound" aria-pressed="true" aria-label="Music">${SOUND_ON}${SOUND_OFF}</button>
 ${cards.map((c, i) => `<section class="card" tabindex="-1" data-card="${c.id}" aria-roledescription="slide" aria-label="${i + 1} of ${cards.length}" style="background:${c.bg}">${c.html}</section>`).join('')}
 <div class="toast" role="status" aria-live="polite"></div>
+<div class="lightbox" data-interactive role="dialog" aria-modal="true" aria-label="Memory" hidden>
+  <div class="lb-media"></div>
+  <button class="lb-close" data-action="close-view" aria-label="Close"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="2"><path d="m4 4 10 10M14 4 4 14"/></svg></button>
+</div>
 </div></div>`;
 
 const frame = app.firstElementChild as HTMLElement;
@@ -27,6 +31,8 @@ const cardEls = [...stage.querySelectorAll<HTMLElement>('.card')];
 const soundBtn = stage.querySelector<HTMLButtonElement>('.sound')!;
 const toastEl = stage.querySelector<HTMLElement>('.toast')!;
 const themeMeta = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
+const lightbox = stage.querySelector<HTMLElement>('.lightbox')!;
+const lbMedia = lightbox.querySelector<HTMLElement>('.lb-media')!;
 
 /* ---------- Fit the 390×844 design to any screen ---------- */
 function fit() {
@@ -176,10 +182,18 @@ function hydrate(el: Element | undefined) {
     img.src = url(img.dataset.src!);
     img.removeAttribute('data-src');
   });
+  // collage videos: the small, silent versions start loading two cards before she gets there
+  el?.querySelectorAll<HTMLVideoElement>('video[data-src]').forEach((v) => {
+    if (v.dataset.poster) v.poster = url(v.dataset.poster);
+    v.preload = 'auto';
+    v.src = url(v.dataset.src!);
+    v.removeAttribute('data-src');
+  });
 }
 
 function go(i: number) {
   if (i < 0 || i >= cards.length || i === index) return;
+  closeView();
   cleanup.forEach((f) => f());
   cleanup = [];
   if (index >= 0) cardEls[index].classList.remove('is-active', 'is-listening');
@@ -207,6 +221,9 @@ function go(i: number) {
   for (let k = i; k <= i + 2; k++) hydrate(cardEls[k]);
   el.querySelectorAll<HTMLElement>('[data-count]').forEach((n) => cleanup.push(countUp(n)));
   if (c.id === 'letter') cleanup.push(revealLetter(el));
+  const vids = [...el.querySelectorAll<HTMLVideoElement>('.mtile video')];
+  if (!reduced) vids.forEach((v) => v.play().catch(() => {}));
+  cleanup.push(() => vids.forEach((v) => v.pause()));
   if (c.id === 'summary') prepareShare();
 
   history.replaceState(null, '', i ? `#${i + 1}` : location.pathname + location.search);
@@ -226,37 +243,63 @@ progress.addEventListener('animationend', (e) => {
 });
 
 /* ---------- Tap right = next, tap left = back, hold = pause, swipe ---------- */
-let down: { x: number; y: number } | null = null;
+let down: { x: number; y: number; tile: boolean } | null = null;
 let holdT = 0;
 let held = false;
 frame.addEventListener('pointerdown', (e) => {
-  if ((e.target as Element).closest('button, a, [data-interactive]')) return;
-  down = { x: e.clientX, y: e.clientY };
+  const target = e.target as Element;
+  const tile = !!target.closest('.mtile'); // a memory: tap opens it, a swipe still changes the card
+  if (!tile && target.closest('button, a, [data-interactive]')) return;
+  down = { x: e.clientX, y: e.clientY, tile };
   held = false;
   holdT = window.setTimeout(() => {
     held = true;
     stage.classList.add('is-paused');
   }, 260);
 });
+/* A tap that changes the card must not also "press" whatever appears under the finger on the new card
+   (phones send a click right after the touch ends). Swallow that one click. */
+let swallowUntil = 0;
+frame.addEventListener(
+  'click',
+  (e) => {
+    if (performance.now() < swallowUntil) {
+      swallowUntil = 0;
+      e.stopPropagation();
+      e.preventDefault();
+    }
+  },
+  true,
+);
 function endPress(e: PointerEvent, cancelled = false) {
   clearTimeout(holdT);
   if (!down) return;
   const d = down;
   down = null;
-  if (held) {
-    held = false;
-    stage.classList.remove('is-paused');
-    return;
-  }
+  const wasHeld = held;
+  held = false;
+  if (wasHeld) stage.classList.remove('is-paused');
   if (cancelled) return;
   const dx = e.clientX - d.x;
   const dy = e.clientY - d.y;
-  if (Math.abs(dx) > 45 && Math.abs(dx) > Math.abs(dy)) return dx < 0 ? next() : prev();
-  if (Math.hypot(dx, dy) > 12) return;
+  if (Math.abs(dx) > 45 && Math.abs(dx) > Math.abs(dy)) {
+    swallowUntil = performance.now() + 450;
+    return dx < 0 ? next() : prev();
+  }
+  if (wasHeld || Math.hypot(dx, dy) > 12 || d.tile) return;
+  swallowUntil = performance.now() + 450;
   const r = frame.getBoundingClientRect();
   if ((e.clientX - r.left) / r.width < 0.35) prev();
   else next();
 }
+// moving the finger means a swipe, not a hold
+frame.addEventListener(
+  'pointermove',
+  (e) => {
+    if (down && Math.hypot(e.clientX - down.x, e.clientY - down.y) > 12) clearTimeout(holdT);
+  },
+  { passive: true },
+);
 frame.addEventListener('pointerup', (e) => endPress(e));
 frame.addEventListener('pointercancel', (e) => endPress(e, true));
 frame.addEventListener('contextmenu', (e) => e.preventDefault());
@@ -275,10 +318,16 @@ stage.addEventListener('click', (e) => {
     case 'blow': return card && blow(card);
     case 'relight': return card?.classList.remove('is-out');
     case 'share': return share();
+    case 'view': return openView(Number(t.dataset.i));
+    case 'close-view': return closeView();
   }
 });
 
 addEventListener('keydown', (e) => {
+  if (!lightbox.hidden) {
+    if (e.key === 'Escape') closeView();
+    return;
+  }
   if (e.key === 'ArrowRight' || e.key === 'PageDown') next();
   else if (e.key === 'ArrowLeft' || e.key === 'PageUp') prev();
 });
@@ -372,6 +421,43 @@ async function share() {
   setTimeout(() => URL.revokeObjectURL(a.href), 4000);
   toast('Picture saved — post it from your gallery');
 }
+
+/* ---------- Moments: tap a photo or video to see it full screen ---------- */
+function openView(i: number) {
+  const m = C.moments.items[i];
+  if (!m) return;
+  lbMedia.replaceChildren();
+  if (m.type === 'video') {
+    const v = document.createElement('video');
+    v.muted = true;
+    v.loop = true;
+    v.playsInline = true;
+    v.setAttribute('playsinline', '');
+    v.setAttribute('aria-label', m.alt);
+    if (m.poster) v.poster = url(m.poster); // the small frame shows at once while the sharp one loads
+    v.src = url(m.full);
+    lbMedia.append(v);
+    v.play().catch(() => {});
+  } else {
+    const img = new Image();
+    img.alt = m.alt;
+    img.style.background = `center / cover no-repeat url("${url(m.tile)}")`;
+    img.src = url(m.full);
+    lbMedia.append(img);
+  }
+  lightbox.hidden = false;
+  requestAnimationFrame(() => lightbox.classList.add('open'));
+  stage.classList.add('is-paused', 'lb-open');
+  lightbox.querySelector<HTMLButtonElement>('.lb-close')!.focus({ preventScroll: true });
+}
+function closeView() {
+  if (lightbox.hidden) return;
+  lightbox.classList.remove('open');
+  lightbox.hidden = true;
+  lbMedia.replaceChildren();
+  stage.classList.remove('is-paused', 'lb-open');
+}
+lightbox.addEventListener('click', closeView);
 
 /* ---------- Start ---------- */
 const startAt = Math.min(Math.max(parseInt(location.hash.slice(1), 10) - 1 || 0, 0), cards.length - 1);

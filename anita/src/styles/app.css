@@ -59,6 +59,7 @@ button, a { -webkit-tap-highlight-color: transparent; }
   bottom: env(safe-area-inset-bottom);
   left: env(safe-area-inset-left);
   overflow: hidden;
+  touch-action: none; /* the story handles taps, holds and swipes itself (the letter still scrolls: see .letter) */
 }
 .stage {
   position: absolute;
@@ -209,6 +210,16 @@ img.photo { display: block; object-fit: cover; }
 .is-out .flame { animation: none; }
 .voice.is-playing .i-play { display: none; }
 .voice.is-playing .i-pause { display: block !important; }
+
+/* Moments collage */
+.mtile { position: absolute; z-index: 1; width: 113px; height: 200px; padding: 0; border: 3px solid #fff; border-radius: 14px; overflow: hidden; background: #D9F2E6; box-shadow: 0 14px 30px rgba(2, 44, 34, .22); animation: dropRot .8s cubic-bezier(.2, .8, .2, 1) both; }
+.mtile img, .mtile video { display: block; width: 100%; height: 100%; object-fit: cover; pointer-events: none; }
+.lightbox { position: absolute; inset: 0; z-index: 20; display: flex; align-items: center; justify-content: center; background: rgba(2, 44, 34, .94); opacity: 0; transition: opacity .25s ease; }
+.lightbox.open { opacity: 1; }
+.lightbox[hidden] { display: none; }
+.lb-media img, .lb-media video { display: block; width: 342px; height: 608px; object-fit: cover; border-radius: 18px; box-shadow: 0 30px 70px rgba(0, 0, 0, .45); animation: popIn .35s cubic-bezier(.2, .8, .2, 1) both; }
+.lb-close { position: absolute; top: 26px; right: 14px; width: 44px; height: 44px; border: 0; border-radius: 50%; background: rgba(255, 247, 234, .16); color: #FFF7EA; display: flex; align-items: center; justify-content: center; }
+.stage.lb-open .sound { display: none; }
 
 /* Letter: paragraphs fade in as she reads */
 .letter { scrollbar-width: none; }

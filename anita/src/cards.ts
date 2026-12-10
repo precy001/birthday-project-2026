@@ -249,28 +249,31 @@ ${nav(['rgba(255,247,234,.5)', '#FFF7EA'], { bg: '#D4FF3A', fg: '#022C22' })}`,
 };
 
 const M = C.moments;
-const POL = [
-  { pos: 'left:22px;top:150px;width:200px', box: 'width:184px;height:186px', slot: 'background:#D9F2E6;color:#064E3B', r: -6, d: 0.4 },
-  { pos: 'right:20px;top:236px;width:190px', box: 'width:174px;height:180px', slot: 'background:#FFE0E8;color:#6B2D3E', r: 5, d: 0.8 },
-  { pos: 'left:58px;top:470px;width:214px', box: 'width:198px;height:180px', slot: 'background:#EAF7C4;color:#3D4D0C', r: -2, d: 1.2 },
+/** 3 × 2 collage of 9:16 tiles; the middle column sits a little lower so it feels hand-placed. */
+const TILES = [
+  { left: 16, top: 140, r: -3 }, { left: 139, top: 176, r: 2 }, { left: 262, top: 140, r: -2 },
+  { left: 16, top: 352, r: 2.5 }, { left: 139, top: 388, r: -1.5 }, { left: 262, top: 352, r: 3 },
 ];
 const moments: Card = {
   id: 'moments',
   bg: '#FFF7EA',
   seg: ['rgba(2,44,34,.15)', '#064E3B'],
-  duration: 10000,
+  duration: 14000,
   html: `
 <h2 class="up abs" style="left:26px;right:26px;top:48px;font-weight:800;font-size:40px;line-height:.95;letter-spacing:-.03em;color:#064E3B">${esc(M.heading)}</h2>
-${M.photos
-  .map(
-    (p, i) => `<figure class="pol" style="--r:${POL[i].r}deg;${POL[i].pos};animation-delay:${POL[i].d}s">
-  ${photo(p, POL[i].box, POL[i].slot)}
-  <figcaption style="font-family:var(--serif);font-style:italic;font-size:20px;text-align:center;padding:6px 0 8px;color:#064E3B">${esc(p.caption)}</figcaption>
-</figure>`,
-  )
+${M.items
+  .slice(0, TILES.length)
+  .map((m, i) => {
+    const t = TILES[i];
+    const media =
+      m.type === 'video'
+        ? `<video data-src="${esc(m.tile)}" data-poster="${esc(m.poster ?? '')}" muted playsinline loop preload="none" disablepictureinpicture aria-hidden="true"></video>`
+        : `<img data-src="${esc(m.tile)}" alt="" decoding="async">`;
+    return `<button class="mtile" data-action="view" data-i="${i}" aria-label="Open: ${esc(m.alt)}" style="--r:${t.r}deg;left:${t.left}px;top:${t.top}px;animation-delay:${(0.3 + i * 0.12).toFixed(2)}s">${media}</button>`;
+  })
   .join('')}
-<svg aria-hidden="true" class="abs" width="64" height="64" viewBox="0 0 24 24" style="left:284px;top:484px;animation:beat 1.6s ease-in-out infinite"><path fill="#FF8FAB" d="${HEART}"/></svg>
-<p class="up abs" style="left:22px;top:712px;padding:10px 16px;border-radius:999px;background:#064E3B;color:#FFF7EA;font-size:15px;font-weight:700;animation-delay:1.8s">${esc(M.pill)}</p>
+<svg aria-hidden="true" class="abs" width="60" height="60" viewBox="0 0 24 24" style="left:318px;top:516px;z-index:3;animation:beat 1.6s ease-in-out infinite"><path fill="#FF8FAB" d="${HEART}"/></svg>
+<p class="up abs" style="left:22px;top:636px;padding:10px 16px;border-radius:999px;background:#064E3B;color:#FFF7EA;font-size:15px;font-weight:700;animation-delay:1.4s">${esc(M.pill)}</p>
 ${nav(['rgba(6,78,59,.45)', '#064E3B'], { bg: '#064E3B', fg: '#FFF7EA' })}`,
 };
 
