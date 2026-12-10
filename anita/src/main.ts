@@ -423,20 +423,54 @@ async function share() {
 }
 
 /* ---------- Moments: tap a photo or video to see it full screen ---------- */
+/** The collage videos on the card she's looking at. */
+const collageVideos = () => [...stage.querySelectorAll<HTMLVideoElement>('.card.is-active .mtile video')];
+/** Fully unload a video so the browser frees its video decoder (laptops can only hold a few at once). */
+function unload(v: HTMLVideoElement) {
+  v.pause();
+  v.removeAttribute('src');
+  v.load();
+}
 function openView(i: number) {
   const m = C.moments.items[i];
   if (!m) return;
+  lbMedia.querySelectorAll('video').forEach(unload);
   lbMedia.replaceChildren();
+  collageVideos().forEach((v) => v.pause()); // only one video plays at a time while she's looking
   if (m.type === 'video') {
     const v = document.createElement('video');
     v.muted = true;
+    v.defaultMuted = true;
     v.loop = true;
+    v.autoplay = true;
     v.playsInline = true;
+    v.preload = 'auto';
+    v.setAttribute('muted', '');
     v.setAttribute('playsinline', '');
     v.setAttribute('aria-label', m.alt);
-    if (m.poster) v.poster = url(m.poster); // the small frame shows at once while the sharp one loads
+    // The still frame sits behind the video; the video fades in only once it's really playing,
+    // so she never sees an empty or black box.
+    const frameEl = document.createElement('div');
+    frameEl.className = 'lb-frame';
+    if (m.poster) frameEl.style.backgroundImage = `url("${url(m.poster)}")`;
+    v.addEventListener('playing', () => v.classList.add('ready'));
+    // If the sharp version fails, or hasn't started after 4 seconds, play the small one from the collage instead.
+    let fellBack = false;
+    const fallBack = () => {
+      if (fellBack || !v.isConnected) return;
+      fellBack = true;
+      console.warn(`[moments] ${m.full} didn't play — showing ${m.tile} instead`);
+      if (import.meta.env.DEV) toast(`Couldn’t play public/${m.full}`);
+      v.classList.remove('ready');
+      v.src = url(m.tile);
+      v.play().catch(() => {});
+    };
+    v.addEventListener('error', fallBack);
+    const slow = setTimeout(() => v.readyState < 2 && fallBack(), 4000);
+    v.addEventListener('playing', () => clearTimeout(slow), { once: true });
     v.src = url(m.full);
-    lbMedia.append(v);
+    frameEl.append(v);
+    lbMedia.append(frameEl);
     v.play().catch(() => {});
   } else {
     const img = new Image();
@@ -454,8 +488,10 @@ function closeView() {
   if (lightbox.hidden) return;
   lightbox.classList.remove('open');
   lightbox.hidden = true;
+  lbMedia.querySelectorAll('video').forEach(unload);
   lbMedia.replaceChildren();
   stage.classList.remove('is-paused', 'lb-open');
+  if (!reduced) collageVideos().forEach((v) => v.play().catch(() => {}));
 }
 lightbox.addEventListener('click', closeView);
 
