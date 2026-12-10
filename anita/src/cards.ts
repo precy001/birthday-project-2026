@@ -15,6 +15,10 @@ const STAR = 'M50 0 57 31 82 12 67 39 100 38 70 51 96 70 63 64 70 97 50 70 30 97
 const HEART = 'M12 21s-7.5-4.6-9.6-9.3C.9 8.3 3 4.5 6.6 4.5c2.1 0 3.6 1.2 5.4 3.2 1.8-2 3.3-3.2 5.4-3.2 3.6 0 5.7 3.8 4.2 7.2C19.5 16.4 12 21 12 21z';
 const chevL = '<svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2"><path d="M10 3 5 8l5 5"/></svg>';
 const chevR = '<svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 3 5 5-5 5"/></svg>';
+/** Picks a smaller font size as a line gets longer, so your words always fit their space: [up to N characters, px] steps, then the minimum. */
+const fit = (text: string, steps: [number, number][], min: number) => steps.find(([n]) => text.length <= n)?.[1] ?? min;
+/** Cards that move on by themselves stay up longer when there's more to read (about 15 characters a second). */
+const readMs = (base: number, ...texts: string[]) => Math.max(base, 3500 + texts.join(' ').length * 65);
 const IVORY_SEG: [string, string] = ['rgba(255,247,234,.28)', '#FFF7EA'];
 const DARK_SEG: [string, string] = ['rgba(2,44,34,.2)', '#022C22'];
 
@@ -91,7 +95,7 @@ const beginning: Card = {
   id: 'beginning',
   bg: '#FFB3C7',
   seg: DARK_SEG,
-  duration: 9000,
+  duration: readMs(9000, B.line),
   html: `
 <svg aria-hidden="true" class="abs" width="300" height="300" viewBox="0 0 100 100" style="left:-110px;bottom:120px;animation:spin 30s linear infinite"><circle cx="50" cy="50" r="46" fill="none" stroke="#FF8FAB" stroke-width="7" stroke-dasharray="2 7"/></svg>
 <p class="up abs" style="left:28px;top:44px;font-size:15px;font-weight:600;color:#022C22">${esc(B.kicker)}</p>
@@ -107,7 +111,7 @@ ${B.photo.src ? `<p class="up abs" style="left:26px;top:252px;padding:7px 13px;b
 </figure>
 <div aria-hidden="true" class="abs" style="right:${B.photo.src ? '34px;top:262px' : '16px;top:496px'};width:88px;height:88px;border-radius:50%;background:#D4FF3A;display:flex;align-items:center;justify-content:center;text-align:center;font-weight:800;font-size:17px;line-height:1;text-transform:uppercase;color:#022C22;animation:stamp .7s 1.5s cubic-bezier(.2,.8,.2,1) both">${B.sticker.map(esc).join('<br>')}</div>
 <p class="up abs" style="left:26px;top:596px;padding:8px 14px;border-radius:999px;background:#022C22;color:#FFB3C7;font-size:14px;font-weight:700;animation-delay:1.7s">${esc(B.official)}</p>
-<p class="up abs" style="left:28px;right:28px;top:652px;font-family:var(--serif);font-style:italic;font-size:28px;line-height:1.15;color:#022C22;animation-delay:2s">${esc(B.line)}</p>
+<p class="up abs" style="left:28px;right:28px;top:652px;font-family:var(--serif);font-style:italic;font-size:${fit(B.line, [[70, 28]], 24)}px;line-height:1.15;color:#022C22;animation-delay:2s">${esc(B.line)}</p>
 ${nav(['rgba(2,44,34,.45)', '#022C22'], { bg: '#022C22', fg: '#FFF7EA' })}`,
 };
 
@@ -116,7 +120,7 @@ const days: Card = {
   id: 'days',
   bg: '#022C22',
   seg: IVORY_SEG,
-  duration: 9000,
+  duration: readMs(9000, D.line),
   html: `
 <div class="rp" aria-hidden="true"></div><div class="rp" aria-hidden="true" style="animation-delay:1.2s"></div><div class="rp" aria-hidden="true" style="animation-delay:2.4s"></div>
 <div class="abs" style="left:26px;right:24px;top:64px;display:flex;flex-direction:column;color:#FFF7EA">
@@ -127,7 +131,7 @@ const days: Card = {
     <p class="up" style="font-size:26px;font-weight:600;color:#A7F3D0;animation-delay:2.1s">That’s <span style="color:#FFF7EA">${esc(D.hours)}</span> hours.</p>
     <p class="up" style="font-size:26px;font-weight:600;color:#A7F3D0;animation-delay:2.6s"><span style="color:#FFF7EA">${esc(D.minutes)}</span> minutes.</p>
   </div>
-  <p class="up" style="margin-top:52px;font-family:var(--serif);font-style:italic;font-size:36px;line-height:1.05;color:#FFB3C7;animation-delay:3.3s">${esc(D.line)}</p>
+  <p class="up" style="margin-top:${D.line.length > 120 ? 34 : 52}px;font-family:var(--serif);font-style:italic;font-size:${fit(D.line, [[60, 36], [120, 30], [190, 26]], 23)}px;line-height:${D.line.length > 60 ? 1.2 : 1.05};color:#FFB3C7;animation-delay:3.3s">${esc(D.line)}</p>
 </div>
 ${nav(['rgba(255,247,234,.5)', '#FFF7EA'], { bg: '#D4FF3A', fg: '#022C22' })}`,
 };
@@ -173,7 +177,7 @@ const song: Card = {
   id: 'song',
   bg: '#065F46',
   seg: IVORY_SEG,
-  duration: 11000,
+  duration: readMs(11000, S.line),
   html: `
 <div aria-hidden="true" class="abs" style="left:-80px;top:380px;width:200px;height:200px;border-radius:50%;background:#047857"></div>
 <div aria-hidden="true" class="abs" style="right:-50px;top:120px;width:130px;height:130px;border-radius:50%;background:#FFB3C7"></div>
@@ -181,18 +185,18 @@ const song: Card = {
 <div aria-hidden="true" class="abs" style="left:60px;top:160px;width:270px;height:270px;border-radius:50%;background:repeating-radial-gradient(circle,#0B0F0D 0 3px,#1C2520 3px 4px);box-shadow:0 24px 50px rgba(0,0,0,.4);display:flex;align-items:center;justify-content:center;animation:spin 7s linear infinite">
   ${photo(S.cover, 'width:112px;height:112px;border-radius:50%', 'background:#A7F3D0;color:#064E3B')}
 </div>
-<div class="abs" style="left:26px;right:26px;top:462px;display:flex;flex-direction:column;gap:6px;color:#FFF7EA">
+<div class="abs" style="left:26px;right:26px;top:452px;display:flex;flex-direction:column;gap:6px;color:#FFF7EA">
   <div class="up" style="display:flex;align-items:center;gap:10px;animation-delay:.6s">
     <div aria-hidden="true" style="display:flex;align-items:flex-end;gap:3px;height:22px"><span class="eq"></span><span class="eq" style="animation-delay:.2s"></span><span class="eq" style="animation-delay:.4s"></span><span class="eq" style="animation-delay:.1s"></span></div>
     <p style="font-size:13px;font-weight:600;letter-spacing:.14em;text-transform:uppercase;color:#A7F3D0">${esc(S.nowPlaying)}</p>
   </div>
-  <p class="up" style="margin-top:4px;font-weight:800;font-size:40px;line-height:1;letter-spacing:-.03em;animation-delay:.8s">${esc(S.title)}</p>
+  <p class="up" style="margin-top:4px;font-weight:800;font-size:34px;line-height:1;letter-spacing:-.03em;text-wrap:balance;animation-delay:.8s">${esc(S.title)}</p>
   <p class="up" style="font-size:20px;font-weight:500;color:#A7F3D0;animation-delay:.9s">${esc(S.artist)}</p>
   <div class="up" style="margin-top:14px;display:flex;flex-wrap:wrap;gap:8px;animation-delay:1.3s">
     <span style="padding:8px 14px;border-radius:20px;background:#D4FF3A;color:#022C22;font-size:14px;font-weight:700">${esc(S.chips[0])}</span>
     <span style="padding:8px 14px;border-radius:20px;border:1px solid #FFB3C7;color:#FFB3C7;font-size:14px;font-weight:600">${esc(S.chips[1])}</span>
   </div>
-  <p class="up" style="margin-top:18px;font-family:var(--serif);font-style:italic;font-size:28px;line-height:1.1;animation-delay:1.8s">${esc(S.line)}</p>
+  <p class="up" style="margin-top:18px;font-family:var(--serif);font-style:italic;font-size:${fit(S.line, [[60, 28], [110, 24]], 21)}px;line-height:1.1;animation-delay:1.8s">${esc(S.line)}</p>
 </div>
 ${nav(['rgba(255,247,234,.5)', '#FFF7EA'], { bg: '#FFF7EA', fg: '#022C22' })}`,
 };
@@ -230,7 +234,7 @@ const top5: Card = {
   id: 'top5',
   bg: '#022C22',
   seg: IVORY_SEG,
-  duration: 11000,
+  duration: readMs(11000, F.closing, ...F.items),
   html: `
 <svg aria-hidden="true" class="abs" width="190" height="190" viewBox="0 0 100 100" style="right:-60px;top:30px;animation:spin 26s linear infinite"><path fill="#047857" d="${STAR}"/></svg>
 <p class="up abs" style="left:26px;top:46px;font-size:15px;font-weight:600;color:#A7F3D0">${esc(F.kicker)}</p>
@@ -244,7 +248,7 @@ const top5: Card = {
     )
     .join('')}
 </ol>
-<p class="up abs" style="left:26px;right:26px;top:640px;font-family:var(--serif);font-style:italic;font-size:26px;line-height:1.1;color:#FFB3C7;animation-delay:3s">${esc(F.closing)}</p>
+<p class="up abs" style="left:26px;right:26px;top:640px;font-family:var(--serif);font-style:italic;font-size:${fit(F.closing, [[50, 26], [100, 22]], 19)}px;line-height:1.1;color:#FFB3C7;animation-delay:3s">${esc(F.closing)}</p>
 ${nav(['rgba(255,247,234,.5)', '#FFF7EA'], { bg: '#D4FF3A', fg: '#022C22' })}`,
 };
 
@@ -337,7 +341,7 @@ ${CONFETTI.map(([l, w, h, c, d, dur, round]) => `<span class="cf" aria-hidden="t
     <p style="font-size:15px;font-weight:500;color:#D1FAE5">${esc(Y.hint)}</p>
   </div>
   <div class="when-out" style="flex-direction:column;align-items:center;gap:14px">
-    <p style="margin-top:14px;font-family:var(--serif);font-style:italic;font-size:34px;line-height:1.05;color:#FFF7EA">${esc(Y.afterWish)}</p>
+    <p style="margin-top:14px;font-family:var(--serif);font-style:italic;font-size:${fit(Y.afterWish, [[50, 34], [100, 28]], 24)}px;line-height:1.05;color:#FFF7EA">${esc(Y.afterWish)}</p>
     <button data-action="relight" style="height:44px;padding:0 16px;border:none;background:transparent;color:#D1FAE5;font-family:var(--sans);font-weight:600;font-size:14px;text-decoration:underline;text-underline-offset:5px">${esc(Y.relight)}</button>
   </div>
 </div>

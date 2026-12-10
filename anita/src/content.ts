@@ -87,11 +87,13 @@ export const content = {
     heading: ['Our song', 'of the year'],
     cover: { src: '', alt: 'Song cover', label: 'Cover' } as Photo, // 📷 square image
     nowPlaying: 'Now playing',
-    title: '[Song title]', // ✍️
-    artist: '[Artist]', // ✍️
+    title: 'Can’t Help Falling in Love',
+    artist: 'Elvis Presley',
     chips: ['Played [x] times', '[mostly by you]'], // ✍️
     line: '[Your line about why this is our song]', // ✍️
-    audio: 'audio/our-song.mp3', // 🎵 plays softly through the whole story after she taps Begin
+    // 🎵 your copy of the song, saved as public/audio/our-song.mp3. It loops through the whole story,
+    //    starting the moment she first touches the screen (phones need one tap before any sound).
+    audio: 'audio/our-song.mp3',
   },
 
   /* 7 · Our words (from chat) */
@@ -169,7 +171,7 @@ export const content = {
     days: '476',
     daysLabel: 'days together',
     grid: [
-      { label: 'Our song', value: '[Song title]' }, // ✍️
+      { label: 'Our song', value: 'Can’t Help Falling in Love' },
       { label: 'Most said', value: '“baby” · 13,050' },
       { label: 'Messages', value: '138,504' },
       { label: 'Top thing I love', value: '[#1 on your list]' }, // ✍️

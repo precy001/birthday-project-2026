@@ -64,9 +64,51 @@ music.addEventListener('error', () => {
 function startMusic() {
   if (musicStarted || musicMissing || !soundOn) return;
   musicStarted = true;
-  music.preload = 'auto';
-  music.play().then(() => stage.classList.add('has-sound')).catch(() => (musicStarted = false));
+  music
+    .play()
+    .then(() => {
+      stage.classList.add('has-sound');
+      fadeIn();
+    })
+    .catch(() => (musicStarted = false));
 }
+/** A soft 1.5s fade-in (phones that don't allow volume changes just start at full volume). */
+function fadeIn() {
+  if (reduced) return;
+  let v = 0;
+  const step = () => {
+    v = Math.min(1, v + 0.011);
+    try {
+      music.volume = v;
+    } catch {
+      return;
+    }
+    if (v < 1) requestAnimationFrame(step);
+  };
+  step();
+}
+
+/* Start the song as early as the browser allows:
+   1. try straight away (works where sound is allowed before a tap, e.g. a laptop she has used the site on);
+   2. otherwise the very first touch, click or key press anywhere starts it — phones require one tap before any sound. */
+const UNLOCK = ['pointerup', 'touchend', 'click', 'keydown'] as const;
+const unlock = () => startMusic();
+UNLOCK.forEach((t) => addEventListener(t, unlock, { capture: true, passive: true }));
+const stopUnlocking = () => UNLOCK.forEach((t) => removeEventListener(t, unlock, { capture: true }));
+music.addEventListener('playing', stopUnlocking, { once: true });
+music.addEventListener('error', stopUnlocking, { once: true });
+
+/* Buffer the song quietly once the page has finished loading, so it starts instantly on that first tap.
+   Skipped when the phone is in data-saver mode; the song then streams when it starts. */
+function warmMusic() {
+  const saveData = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData;
+  if (saveData || musicStarted || musicMissing || !music.paused) return;
+  music.preload = 'auto';
+}
+addEventListener('load', () => {
+  if ('requestIdleCallback' in window) requestIdleCallback(warmMusic, { timeout: 2500 });
+  else setTimeout(warmMusic, 1200);
+});
 function resumeMusic() {
   if (soundOn && musicStarted && voice.paused && !document.hidden) music.play().catch(() => {});
 }
@@ -183,7 +225,6 @@ let down: { x: number; y: number } | null = null;
 let holdT = 0;
 let held = false;
 frame.addEventListener('pointerdown', (e) => {
-  if (!musicStarted && index > 0) startMusic();
   if ((e.target as Element).closest('button, a, [data-interactive]')) return;
   down = { x: e.clientX, y: e.clientY };
   held = false;
@@ -330,5 +371,6 @@ async function share() {
 /* ---------- Start ---------- */
 const startAt = Math.min(Math.max(parseInt(location.hash.slice(1), 10) - 1 || 0, 0), cards.length - 1);
 go(startAt);
+startMusic();
 
 if (import.meta.env.VITE_NO_SW !== '1') registerSW({ immediate: true });
