@@ -177,7 +177,7 @@ export const content = {
   summary: {
     kicker: 'Our story so far',
     photo: { src: '', alt: 'Us', label: 'Us' } as Photo, // 📷 square photo of you two
-    names: 'Anita × Ultimate',
+    names: 'Anita × Tife',
     since: 'a year & four months',
     days: '476',
     daysLabel: 'days together',
