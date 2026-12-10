@@ -75,7 +75,7 @@ export const content = {
     diff: 'You out-texted me by 2,862.',
     tiles: [
       { n: '10,625', label: 'times I called you “baby”', color: '#D4FF3A' },
-      { n: '614', label: 'times I asked if you’d eaten', color: '#FFB3C7' },
+      { n: '614', label: 'times I asked if you’ve eaten', color: '#FFB3C7' },
       { n: '625', label: 'voice notes from you (I sent 77)', color: '#FFF7EA' },
       { n: '305', label: 'days in a row we texted, no breaks', color: '#D4FF3A' },
     ],
