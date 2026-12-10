@@ -36,12 +36,23 @@ export const content = {
     lead: 'We met on',
     date: '14 June',
     year: '2025',
-    firstText: 'First text: “Hii” · 8:08pm', // from chat
-    photo: { src: '', alt: 'Our first photo', label: 'Our first photo' } as Photo, // 📷
+    firstText: 'First text: “Hii” · 8:08pm', // from chat (shown only if you use a photo instead of the chat)
+    // Our first conversation, word for word from WhatsApp. It fills the Polaroid while photo.src is ''.
+    firstChat: {
+      day: '14 June 2025',
+      messages: [
+        { from: 'me', text: 'Hii🌚', time: '8:08 pm' },
+        { from: 'her', text: 'Hello', time: '8:17 pm' },
+        { from: 'me', text: 'I’m Ultimate\nEbenezer’s roommate…', time: '8:19 pm' },
+        { from: 'me', text: 'And you’re Anita yeah?🌚', time: '8:19 pm' },
+        { from: 'her', text: 'Yeah😂', time: '8:20 pm' },
+      ],
+    },
+    photo: { src: '', alt: 'Our first photo', label: 'Our first photo' } as Photo, // 📷 optional: set src to show a photo instead of the chat
     caption: 'day one',
     sticker: ['Day', 'one'],
     official: '25 Aug 2025 · officially us',
-    line: '[Where you met, and your line about that day]', // ✍️
+    line: 'We met at love garden and i honestly had no idea of what treasure i found myself that day.', // ✍️
   },
 
   /* 4 · Days together (counted from 25 Aug 2025 to 14 Dec 2026) */
@@ -51,7 +62,7 @@ export const content = {
     unit: 'days together.',
     hours: '11,424',
     minutes: '685,440',
-    line: '[Your line about all those days]', // ✍️
+    line: "I look back at where we started and i realize how far we've come, every achievments we've made, every disagreements we've had, through the ups and downs, the good and bad, and i realize what a woman you are. If i don't do life with you, then i'd rather be alone.", // ✍️
   },
 
   /* 5 · Our texts (from chat) */
@@ -106,7 +117,7 @@ export const content = {
   top5: {
     kicker: 'My top 5',
     heading: 'Things I love about you',
-    items: ['[Your laugh]', '[How you take care of me]', '[Your mind]', '[Your voice in the morning]', '[How home feels with you]'], // ✍️ #1 first
+    items: ['You!', '[How you take care of me]', '[Your mind]', '[Your voice in the morning]', '[How home feels with you]'], // ✍️ #1 first
     closing: '[Your closing line for this list]', // ✍️
   },
 

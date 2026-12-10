@@ -74,6 +74,19 @@ ${nav(['rgba(255,247,234,.5)', '#FFF7EA'], { bg: '#FFF7EA', fg: '#022C22' })}`,
 };
 
 const B = C.beginning;
+/** The first WhatsApp conversation, drawn as a little chat inside the Polaroid; each message pops in like it's arriving. */
+function firstChat() {
+  const bubbles = B.firstChat.messages
+    .map((m, i) => {
+      const me = m.from === 'me';
+      return `<div style="align-self:${me ? 'flex-end' : 'flex-start'};max-width:84%;padding:5px 8px 4px;border-radius:${me ? '9px 9px 2px 9px' : '9px 9px 9px 2px'};background:${me ? '#CDEFD9' : '#FFFFFF'};color:#04342C;box-shadow:0 1px 1px rgba(2,44,34,.12);transform-origin:${me ? 'right' : 'left'} bottom;animation:popIn .5s ${(1.7 + i * 0.45).toFixed(2)}s cubic-bezier(.2,.8,.2,1) both">${esc(m.text).replace(/\n/g, '<br>')}<span style="float:right;margin:4px 0 0 8px;font-size:9.5px;line-height:1;color:${me ? '#0F6E56' : '#6B6B66'}">${esc(m.time)}</span></div>`;
+    })
+    .join('');
+  return `<div role="img" aria-label="Our first messages on ${esc(B.firstChat.day)}" style="width:230px;height:236px;padding:9px 9px;background:#EFE7DA;display:flex;flex-direction:column;gap:5px;overflow:hidden;font-family:var(--sans);font-size:12.5px;font-weight:500;line-height:1.3;text-align:left">
+    <p style="align-self:center;margin-bottom:2px;padding:2px 8px;border-radius:6px;background:#FFF7EA;color:#064E3B;font-size:10.5px;font-weight:600;animation:popIn .4s 1.4s both">${esc(B.firstChat.day)}</p>
+    ${bubbles}
+  </div>`;
+}
 const beginning: Card = {
   id: 'beginning',
   bg: '#FFB3C7',
@@ -87,12 +100,12 @@ const beginning: Card = {
   <p class="up" style="margin-top:8px;font-weight:800;font-size:70px;line-height:.9;letter-spacing:-.04em;text-transform:uppercase;color:#064E3B;animation-delay:.35s">${esc(B.date)}</p>
   <p class="up" style="font-weight:800;font-size:70px;line-height:.9;letter-spacing:-.04em;color:transparent;-webkit-text-stroke:2px #064E3B;animation-delay:.5s">${esc(B.year)}</p>
 </div>
-<p class="up abs" style="left:26px;top:252px;padding:7px 13px;border-radius:999px;border:2px solid #064E3B;color:#064E3B;font-size:13px;font-weight:700;animation-delay:.65s">${esc(B.firstText)}</p>
+${B.photo.src ? `<p class="up abs" style="left:26px;top:252px;padding:7px 13px;border-radius:999px;border:2px solid #064E3B;color:#064E3B;font-size:13px;font-weight:700;animation-delay:.65s">${esc(B.firstText)}</p>` : ''}
 <figure class="abs" style="left:72px;top:290px;width:250px;padding:10px 10px 0;background:#FFF7EA;box-shadow:0 22px 44px rgba(2,44,34,.28);animation:dropTilt 1s .8s cubic-bezier(.2,.8,.2,1) both">
-  ${photo(B.photo, 'width:230px;height:236px', 'background:#F7D5DE;color:#6B2D3E;font-size:13px;font-weight:500')}
+  ${B.photo.src ? photo(B.photo, 'width:230px;height:236px', 'background:#F7D5DE;color:#6B2D3E;font-size:13px;font-weight:500') : firstChat()}
   <figcaption style="font-family:var(--serif);font-style:italic;font-size:22px;text-align:center;padding:8px 0 10px;color:#064E3B">${esc(B.caption)}</figcaption>
 </figure>
-<div aria-hidden="true" class="abs" style="right:34px;top:262px;width:88px;height:88px;border-radius:50%;background:#D4FF3A;display:flex;align-items:center;justify-content:center;text-align:center;font-weight:800;font-size:17px;line-height:1;text-transform:uppercase;color:#022C22;animation:stamp .7s 1.5s cubic-bezier(.2,.8,.2,1) both">${B.sticker.map(esc).join('<br>')}</div>
+<div aria-hidden="true" class="abs" style="right:${B.photo.src ? '34px;top:262px' : '16px;top:496px'};width:88px;height:88px;border-radius:50%;background:#D4FF3A;display:flex;align-items:center;justify-content:center;text-align:center;font-weight:800;font-size:17px;line-height:1;text-transform:uppercase;color:#022C22;animation:stamp .7s 1.5s cubic-bezier(.2,.8,.2,1) both">${B.sticker.map(esc).join('<br>')}</div>
 <p class="up abs" style="left:26px;top:596px;padding:8px 14px;border-radius:999px;background:#022C22;color:#FFB3C7;font-size:14px;font-weight:700;animation-delay:1.7s">${esc(B.official)}</p>
 <p class="up abs" style="left:28px;right:28px;top:652px;font-family:var(--serif);font-style:italic;font-size:28px;line-height:1.15;color:#022C22;animation-delay:2s">${esc(B.line)}</p>
 ${nav(['rgba(2,44,34,.45)', '#022C22'], { bg: '#022C22', fg: '#FFF7EA' })}`,
