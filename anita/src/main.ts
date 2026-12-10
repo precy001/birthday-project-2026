@@ -225,6 +225,10 @@ function go(i: number) {
   if (!reduced) vids.forEach((v) => v.play().catch(() => {}));
   cleanup.push(() => vids.forEach((v) => v.pause()));
   if (c.id === 'summary') prepareShare();
+  if (c.id === 'birthday') {
+    startListening(el);
+    cleanup.push(() => stopListeningNow(el));
+  }
 
   history.replaceState(null, '', i ? `#${i + 1}` : location.pathname + location.search);
 }
@@ -315,8 +319,8 @@ stage.addEventListener('click', (e) => {
     case 'begin': return begin();
     case 'sound': return toggleSound();
     case 'voice': return toggleVoice(t);
-    case 'blow': return card && blow(card);
-    case 'relight': return card?.classList.remove('is-out');
+    case 'blow': return card && blowOut(card);
+    case 'relight': return card && relight(card);
     case 'share': return share();
     case 'view': return openView(Number(t.dataset.i));
     case 'close-view': return closeView();
@@ -371,26 +375,56 @@ function revealLetter(card: HTMLElement) {
   return () => io.disconnect();
 }
 
-/* ---------- The candle ---------- */
+/* ---------- The candle: she just blows ---------- */
+/* Phones only let a page use sound after a tap, so the audio engine is switched on during her
+   taps on the cards before; when she reaches the candle it's ready, and the phone starts listening at once. */
+let audioCtx: AudioContext | null = null;
+function audioContext() {
+  if (!audioCtx) {
+    const AC: typeof AudioContext = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
+    audioCtx = new AC();
+  }
+  if (audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
+  return audioCtx;
+}
+const BIRTHDAY = cards.findIndex((c) => c.id === 'birthday');
+['pointerup', 'touchend', 'click', 'keydown'].forEach((t) =>
+  addEventListener(t, () => index >= BIRTHDAY - 2 && audioContext(), { capture: true, passive: true }),
+);
+
 let stopListening: (() => void) | null = null;
-function blowOut(card: HTMLElement) {
+function setWind(card: HTMLElement, level: number) {
+  card.style.setProperty('--wind', level.toFixed(2));
+}
+async function startListening(card: HTMLElement) {
+  if (card.classList.contains('is-out') || stopListening) return;
+  card.classList.remove('no-mic');
+  card.classList.add('is-listening');
+  const listener = await listenForBlow(audioContext(), (level) => setWind(card, level), () => blowOut(card));
+  if (!card.classList.contains('is-active') || card.classList.contains('is-out')) return listener?.stop();
+  if (!listener) {
+    // no microphone, or she said no: tapping the candle blows it out instead
+    card.classList.remove('is-listening');
+    card.classList.add('no-mic');
+    return;
+  }
+  stopListening = listener.stop;
+}
+function stopListeningNow(card: HTMLElement) {
   stopListening?.();
   stopListening = null;
   card.classList.remove('is-listening');
+  setWind(card, 0);
+}
+function blowOut(card: HTMLElement) {
+  if (card.classList.contains('is-out')) return;
+  stopListeningNow(card);
   card.classList.add('is-out');
   navigator.vibrate?.([30, 40, 60]);
 }
-async function blow(card: HTMLElement) {
-  if (card.classList.contains('is-listening')) return blowOut(card);
-  card.classList.add('is-listening');
-  const stop = await listenForBlow(() => blowOut(card));
-  if (!card.classList.contains('is-listening')) return stop();
-  stopListening = stop;
-  cleanup.push(() => {
-    stopListening?.();
-    stopListening = null;
-    card.classList.remove('is-listening');
-  });
+function relight(card: HTMLElement) {
+  card.classList.remove('is-out');
+  startListening(card);
 }
 
 /* ---------- Share to status: a story-sized picture of the last card ---------- */

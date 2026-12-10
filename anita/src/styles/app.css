@@ -182,6 +182,11 @@ img.photo { display: block; object-fit: cover; }
 .pill small { font-size: .48em; font-weight: 700; opacity: .8; margin-left: 6px; }
 @keyframes slideIn { from { opacity: 0; transform: translateX(60px); } to { opacity: 1; transform: none; } }
 .row { display: flex; align-items: center; gap: 14px; animation: slideIn .7s cubic-bezier(.2, .8, .2, 1) both; }
+/* Top 5: #5 lands on "You again!" and lights up */
+.five-num { color: #D4FF3A; }
+@keyframes fiveGlow { to { background-color: #D4FF3A; color: #022C22; } }
+@keyframes fiveNum { to { color: #022C22; } }
+@keyframes landPop { 0% { transform: scale(1); } 45% { transform: scale(1.16); } 100% { transform: scale(1); } }
 @keyframes dropRot { from { opacity: 0; transform: translateY(-90px) rotate(0); } to { opacity: 1; transform: rotate(var(--r)); } }
 .pol { position: absolute; margin: 0; padding: 8px 8px 0; background: #fff; box-shadow: 0 18px 40px rgba(2, 44, 34, .22); animation: dropRot .9s cubic-bezier(.2, .8, .2, 1) both; }
 @keyframes beat { 0%, 100% { transform: scale(1) rotate(12deg); } 20% { transform: scale(1.18) rotate(12deg); } 40% { transform: scale(1) rotate(12deg); } }
@@ -208,6 +213,17 @@ img.photo { display: block; object-fit: cover; }
 .is-listening .when-idle { display: none; }
 
 .is-out .flame { animation: none; }
+/* the flame bends with her breath (--wind is 0..1, set while the phone listens) */
+.flame-wrap { transform-origin: 50% 100%; transform: skewX(calc(var(--wind, 0) * -26deg)) scaleY(calc(1 - var(--wind, 0) * .35)); transition: transform .08s linear; }
+.is-out .flame-wrap { transform: none; }
+.glow { opacity: calc(1 - var(--wind, 0) * .55); }
+.candle { cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.mic-dot { width: 10px; height: 10px; border-radius: 50%; background: #047857; }
+.is-listening .mic-dot { animation: micPulse 1.4s ease-out infinite; }
+@keyframes micPulse { 0% { box-shadow: 0 0 0 0 rgba(4, 120, 87, .55); } 100% { box-shadow: 0 0 0 12px rgba(4, 120, 87, 0); } }
+.when-nomic { display: none; }
+.no-mic .when-nomic { display: block; }
+.no-mic .when-mic { display: none; }
 .voice.is-playing .i-play { display: none; }
 .voice.is-playing .i-pause { display: block !important; }
 

@@ -26,47 +26,80 @@ export function countUp(el: HTMLElement, dur = 1700, delay = 300): () => void {
 }
 
 /**
- * Listens to the microphone and calls onBlow when she blows into it.
- * If the mic isn't available or she says no, the candle simply goes out.
+ * Listens to the microphone and calls onBlow when she blows on it.
+ * onLevel(0..1) reports how hard she's blowing, so the flame can bend with her breath.
+ * Returns null if there's no microphone or she says no; the candle can still be tapped out.
+ *
+ * How it tells a breath from the song or talking: a breath on a phone mic is loud, mostly low
+ * frequencies (wind rumble) and held for a moment. The threshold also adapts to the room, so the
+ * music playing in the background doesn't blow the candle out on its own.
  */
-export async function listenForBlow(onBlow: () => void): Promise<() => void> {
+export async function listenForBlow(
+  ctx: AudioContext,
+  onLevel: (level: number) => void,
+  onBlow: () => void,
+): Promise<{ stop: () => void } | null> {
   const md = navigator.mediaDevices;
-  if (!md?.getUserMedia) {
-    onBlow();
-    return () => {};
-  }
+  if (!md?.getUserMedia) return null;
   let stream: MediaStream;
   try {
-    stream = await md.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } });
+    // echo cancellation keeps the song out of the mic; noise suppression is off because a breath IS noise
+    stream = await md.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: false, autoGainControl: false } });
   } catch {
-    onBlow();
-    return () => {};
+    return null;
   }
-  const AC: typeof AudioContext = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
-  const ctx = new AC();
-  ctx.resume().catch(() => {});
+  if (ctx.state !== 'running') await ctx.resume().catch(() => {});
+  const source = ctx.createMediaStreamSource(stream);
   const analyser = ctx.createAnalyser();
   analyser.fftSize = 1024;
-  ctx.createMediaStreamSource(stream).connect(analyser);
-  const buf = new Float32Array(analyser.fftSize);
-  let loud = 0;
+  analyser.smoothingTimeConstant = 0.2;
+  source.connect(analyser);
+  const wave = new Float32Array(analyser.fftSize);
+  const spectrum = new Float32Array(analyser.frequencyBinCount);
+  const lowBins = Math.max(2, Math.round(600 / (ctx.sampleRate / analyser.fftSize)));
+  let room = 0.01;
+  let frames = 0;
+  let hits = 0;
   let raf = 0;
   let stopped = false;
   const stop = () => {
     if (stopped) return;
     stopped = true;
     cancelAnimationFrame(raf);
+    source.disconnect();
     stream.getTracks().forEach((t) => t.stop());
-    ctx.close().catch(() => {});
+    onLevel(0);
   };
   const loop = () => {
-    analyser.getFloatTimeDomainData(buf);
+    if (stopped) return;
+    analyser.getFloatTimeDomainData(wave);
     let sum = 0;
-    for (let i = 0; i < buf.length; i++) sum += buf[i] * buf[i];
-    const rms = Math.sqrt(sum / buf.length);
-    // a breath on the mic is loud, broadband noise held for a moment
-    loud = rms > 0.09 ? loud + 1 : Math.max(0, loud - 2);
-    if (loud > 7) {
+    let peak = 0;
+    for (let i = 0; i < wave.length; i++) {
+      const x = wave[i];
+      sum += x * x;
+      const ax = Math.abs(x);
+      if (ax > peak) peak = ax;
+    }
+    const rms = Math.sqrt(sum / wave.length);
+    analyser.getFloatFrequencyData(spectrum);
+    let low = 0;
+    let all = 0;
+    for (let i = 1; i < spectrum.length; i++) {
+      const power = Math.pow(10, spectrum[i] / 10);
+      all += power;
+      if (i <= lowBins) low += power;
+    }
+    const lowShare = all > 0 ? low / all : 0;
+    // learn how loud the room (and the song) is, so only a real breath counts
+    frames++;
+    if (frames < 25) room = Math.max(room, rms);
+    else if (rms < room * 1.6) room = room * 0.97 + rms * 0.03;
+    const threshold = Math.max(0.09, room * 3);
+    const breath = (rms > threshold && lowShare > 0.45) || (peak > 0.97 && rms > 0.18);
+    onLevel(Math.min(1, Math.max(0, (rms - room) / (threshold * 1.6))));
+    hits = breath ? hits + 1 : Math.max(0, hits - 1);
+    if (hits >= 6) {
       stop();
       onBlow();
       return;
@@ -74,7 +107,7 @@ export async function listenForBlow(onBlow: () => void): Promise<() => void> {
     raf = requestAnimationFrame(loop);
   };
   loop();
-  return stop;
+  return { stop };
 }
 
 /* ------------------------------------------------------------------ */

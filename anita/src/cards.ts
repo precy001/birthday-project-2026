@@ -226,12 +226,29 @@ ${nav(['rgba(2,44,34,.5)', '#022C22'], { bg: '#022C22', fg: '#D4FF3A' })}`,
 };
 
 const F = C.top5;
+/* #5: a slot-machine reel. Each line holds a little longer than the one before, then it lands on the last one. */
+const REEL_LH = 30; // px per line
+const REEL_START = 2.3; // s: when the reel starts, once rows 1-4 are in
+const reelLines = [...F.five.flicks, F.five.last];
+const reelGaps = F.five.flicks.map((_, k) => 0.16 + 0.3 * Math.pow(k / Math.max(1, F.five.flicks.length - 1), 2));
+const REEL_TIME = reelGaps.reduce((a, g) => a + g, 0);
+const REEL_LAND = REEL_START + REEL_TIME;
+let reelT = 0;
+const reelFrames = reelGaps
+  .map((g, k) => {
+    const at = (reelT / REEL_TIME) * 100;
+    reelT += g;
+    return `${at.toFixed(2)}%{transform:translateY(${-k * REEL_LH}px);animation-timing-function:steps(1,end)}`;
+  })
+  .join('');
+const REEL_CSS = `@keyframes reel{${reelFrames}100%{transform:translateY(${-(reelLines.length - 1) * REEL_LH}px)}}`;
 const top5: Card = {
   id: 'top5',
   bg: '#022C22',
   seg: IVORY_SEG,
-  duration: readMs(11000, F.closing, ...F.items),
+  duration: Math.max(12000, readMs(11000, F.closing, ...F.items)),
   html: `
+<style>${REEL_CSS}</style>
 <svg aria-hidden="true" class="abs" width="190" height="190" viewBox="0 0 100 100" style="right:-60px;top:30px;animation:spin 26s linear infinite"><path fill="#047857" d="${STAR}"/></svg>
 <p class="up abs" style="left:26px;top:46px;font-size:15px;font-weight:600;color:#A7F3D0">${esc(F.kicker)}</p>
 <h2 class="up abs" style="left:26px;right:26px;top:72px;font-weight:800;font-size:40px;line-height:.95;letter-spacing:-.03em;color:#FFF7EA;animation-delay:.15s">${esc(F.heading)}</h2>
@@ -239,12 +256,24 @@ const top5: Card = {
   ${F.items
     .map((t, i) =>
       i === 0
-        ? `<li class="row" style="padding:16px 18px;border-radius:20px;background:#FFB3C7;color:#022C22;animation-delay:2.4s"><span style="font-weight:800;font-size:54px;line-height:1;letter-spacing:-.04em;width:40px;flex:none">1</span><span style="font-weight:800;font-size:26px;line-height:1.05;letter-spacing:-.02em">${esc(t)}</span></li>`
-        : `<li class="row" style="padding:12px 18px;${i < F.items.length - 1 ? 'border-bottom:1px solid rgba(167,243,208,.2);' : ''}animation-delay:${(0.6 + (i - 1) * 0.4).toFixed(1)}s"><span style="font-weight:800;font-size:38px;line-height:1;color:#D4FF3A;width:40px;flex:none">${i + 1}</span><span style="font-weight:600;font-size:22px;line-height:1.15">${esc(t)}</span></li>`,
+        ? `<li class="row" style="padding:16px 18px;border-radius:20px;background:#FFB3C7;color:#022C22;animation-delay:.5s"><span style="font-weight:800;font-size:54px;line-height:1;letter-spacing:-.04em;width:40px;flex:none">1</span><span style="font-weight:800;font-size:26px;line-height:1.05;letter-spacing:-.02em">${esc(t)}</span></li>`
+        : `<li class="row" style="padding:12px 18px;border-bottom:1px solid rgba(167,243,208,.2);animation-delay:${(0.5 + i * 0.4).toFixed(1)}s"><span style="font-weight:800;font-size:38px;line-height:1;color:#D4FF3A;width:40px;flex:none">${i + 1}</span><span style="font-weight:600;font-size:22px;line-height:1.15">${esc(t)}</span></li>`,
     )
     .join('')}
+  <li class="row five" aria-label="5. ${esc(F.five.last)}" style="padding:12px 18px;border-radius:20px;animation:slideIn .7s cubic-bezier(.2,.8,.2,1) ${(0.5 + F.items.length * 0.4).toFixed(1)}s both,fiveGlow .45s ease ${REEL_LAND.toFixed(2)}s both">
+    <span class="five-num" aria-hidden="true" style="font-weight:800;font-size:38px;line-height:1;width:40px;flex:none;animation:fiveNum .45s ease ${REEL_LAND.toFixed(2)}s both">5</span>
+    <span aria-hidden="true" style="position:relative;flex:1;min-width:0;height:${REEL_LH}px;overflow:hidden">
+      <span style="display:block;animation:reel ${REEL_TIME.toFixed(2)}s linear ${REEL_START}s both">${reelLines
+        .map((t, k) =>
+          k === reelLines.length - 1
+            ? `<span style="display:block;height:${REEL_LH}px;line-height:${REEL_LH}px;font-weight:800;font-size:26px;letter-spacing:-.02em;white-space:nowrap;transform-origin:left center;animation:landPop .5s cubic-bezier(.2,.8,.2,1) ${REEL_LAND.toFixed(2)}s both">${esc(t)}</span>`
+            : `<span style="display:block;height:${REEL_LH}px;line-height:${REEL_LH}px;font-weight:600;font-size:22px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(t)}</span>`,
+        )
+        .join('')}</span>
+    </span>
+  </li>
 </ol>
-<p class="up abs" style="left:26px;right:26px;top:640px;font-family:var(--serif);font-style:italic;font-size:${fit(F.closing, [[50, 26], [100, 22]], 19)}px;line-height:1.1;color:#FFB3C7;animation-delay:3s">${esc(F.closing)}</p>
+<p class="up abs" style="left:26px;right:26px;top:640px;font-family:var(--serif);font-style:italic;font-size:${fit(F.closing, [[50, 26], [100, 22]], 19)}px;line-height:1.1;color:#FFB3C7;animation-delay:${(REEL_LAND + 0.6).toFixed(1)}s">${esc(F.closing)}</p>
 ${nav(['rgba(255,247,234,.5)', '#FFF7EA'], { bg: '#D4FF3A', fg: '#022C22' })}`,
 };
 
@@ -325,19 +354,20 @@ ${CONFETTI.map(([l, w, h, c, d, dur, round]) => `<span class="cf" aria-hidden="t
   <div style="display:flex;white-space:nowrap;animation:marquee 10s linear infinite;font-weight:800;font-size:19px;text-transform:uppercase;color:#022C22"><span style="padding-right:20px">${esc(Y.ticker)}</span><span style="padding-right:20px">${esc(Y.ticker)}</span></div>
 </div>
 <div class="abs" style="left:24px;right:24px;top:118px;display:flex;flex-direction:column;align-items:center;gap:14px;text-align:center;color:#FFF7EA">
-  <div aria-hidden="true" style="position:relative;width:120px;height:190px;display:flex;flex-direction:column;align-items:center;justify-content:flex-end">
+  <button class="candle" data-action="blow" aria-label="Blow out the candle" style="position:relative;width:120px;height:190px;padding:0;border:0;background:transparent;display:flex;flex-direction:column;align-items:center;justify-content:flex-end">
     <div class="glow" style="position:absolute;top:-20px;left:50%;width:200px;height:200px;margin-left:-100px;border-radius:50%;background:radial-gradient(circle,rgba(255,226,150,.4),rgba(255,226,150,0) 65%)"></div>
     <div class="burst" style="position:absolute;left:50%;top:44px;width:0;height:0">${BURST}</div>
-    <div class="flame" style="width:22px;height:40px;margin-bottom:2px;border-radius:50% 50% 50% 50% / 62% 62% 38% 38%;background:#FFE296;box-shadow:0 0 26px 8px rgba(255,226,150,.55);transform-origin:50% 100%;animation:flicker 1.4s ease-in-out infinite"></div>
+    <div class="flame-wrap"><div class="flame" style="width:22px;height:40px;margin-bottom:2px;border-radius:50% 50% 50% 50% / 62% 62% 38% 38%;background:#FFE296;box-shadow:0 0 26px 8px rgba(255,226,150,.55);transform-origin:50% 100%;animation:flicker 1.4s ease-in-out infinite"></div></div>
     <div style="width:2px;height:10px;background:#1A1A14"></div>
     <div style="width:36px;height:118px;border-radius:5px 5px 2px 2px;background:repeating-linear-gradient(135deg,#FFF7EA 0 12px,#FFB3C7 12px 22px)"></div>
-  </div>
+  </button>
   <p class="up" style="margin-top:8px;font-size:14px;font-weight:700;letter-spacing:.18em;text-transform:uppercase;color:#D4FF3A">${esc(Y.date)}</p>
   <p class="up" style="font-family:var(--serif);font-style:italic;font-size:48px;line-height:1;animation-delay:.3s">${esc(Y.lead)}</p>
   <h1 class="up" style="margin-top:-4px;font-weight:800;font-size:62px;line-height:.95;letter-spacing:-.04em;animation-delay:.5s">${esc(Y.name)}</h1>
   <div class="when-lit" style="display:flex;flex-direction:column;align-items:center;gap:14px">
-    <button data-action="blow" style="margin-top:16px;height:52px;padding:0 26px;border-radius:26px;border:none;background:#D4FF3A;color:#022C22;font-family:var(--sans);font-weight:800;font-size:16px"><span class="when-idle">${esc(Y.cta)}</span><span class="when-listening">${esc(Y.listening)}</span></button>
-    <p style="font-size:15px;font-weight:500;color:#D1FAE5">${esc(Y.hint)}</p>
+    <p data-interactive style="margin-top:16px;height:52px;padding:0 24px;border-radius:26px;background:#D4FF3A;color:#022C22;display:flex;align-items:center;gap:12px;font-weight:800;font-size:16px"><span class="mic-dot" aria-hidden="true"></span>${esc(Y.cta)}</p>
+    <p class="when-mic" style="font-size:15px;font-weight:500;color:#D1FAE5">${esc(Y.hint)}</p>
+    <p class="when-nomic" style="font-size:15px;font-weight:500;color:#D1FAE5">${esc(Y.noMic)}</p>
   </div>
   <div class="when-out" style="flex-direction:column;align-items:center;gap:14px">
     <p style="margin-top:14px;font-family:var(--serif);font-style:italic;font-size:${fit(Y.afterWish, [[50, 34], [100, 28]], 24)}px;line-height:1.05;color:#FFF7EA">${esc(Y.afterWish)}</p>

@@ -120,8 +120,13 @@ export const content = {
   top5: {
     kicker: 'My top 5',
     heading: 'Things I love about you',
-    items: ['You!', '[How you take care of me]', '[Your mind]', '[Your voice in the morning]', '[How home feels with you]'], // ✍️ #1 first
-    closing: '[Your closing line for this list]', // ✍️
+    items: ['You!', 'The way you look at me', 'How safe you make me feel', 'How you make ordinary days feel special'], // #1 to #4
+    // #5 flicks through these like a slot machine, slowing down, then lands on `last`
+    five: {
+      flicks: ['Your eyes', 'Your laugh', 'Your smile', 'Your voice', 'Your sense of humor', 'Your kindness', 'How you listen to me', 'Your silly side', 'The way you tease me', 'Our inside jokes'],
+      last: 'You again!',
+    },
+    closing: 'I love youu baby❤️', // ✍️
   },
 
   /* 9 · Moments */
@@ -160,11 +165,11 @@ export const content = {
     ticker: 'Happy birthday ✦ Happy birthday ✦ Happy birthday ✦ Happy birthday ✦',
     date: 'December 14',
     lead: 'Happy birthday,',
-    name: 'Anita',
+    name: 'Baby',
     cta: 'Make a wish, then blow',
-    listening: 'Now blow… (or tap again)',
-    hint: 'Tap — or blow gently into your phone.',
-    afterWish: '[Your line after she blows out the candle]', // ✍️
+    hint: 'Blow towards your phone.',
+    noMic: 'Tap the candle to blow it out.', // shown only if the phone can't listen
+    afterWish: "On this special day, i don't just wish you happiness, i wish you the peace you brought into my life and i hope that every dream you've kept in your heart finds you, because no one deserves it more than you do❤️.", // ✍️
     relight: 'Light it again',
   },
 
