@@ -192,10 +192,6 @@ const song: Card = {
   </div>
   <p class="up" style="margin-top:4px;font-weight:800;font-size:34px;line-height:1;letter-spacing:-.03em;text-wrap:balance;animation-delay:.8s">${esc(S.title)}</p>
   <p class="up" style="font-size:20px;font-weight:500;color:#A7F3D0;animation-delay:.9s">${esc(S.artist)}</p>
-  <div class="up" style="margin-top:14px;display:flex;flex-wrap:wrap;gap:8px;animation-delay:1.3s">
-    <span style="padding:8px 14px;border-radius:20px;background:#D4FF3A;color:#022C22;font-size:14px;font-weight:700">${esc(S.chips[0])}</span>
-    <span style="padding:8px 14px;border-radius:20px;border:1px solid #FFB3C7;color:#FFB3C7;font-size:14px;font-weight:600">${esc(S.chips[1])}</span>
-  </div>
   <p class="up" style="margin-top:18px;font-family:var(--serif);font-style:italic;font-size:${fit(S.line, [[60, 28], [110, 24]], 21)}px;line-height:1.1;animation-delay:1.8s">${esc(S.line)}</p>
 </div>
 ${nav(['rgba(255,247,234,.5)', '#FFF7EA'], { bg: '#FFF7EA', fg: '#022C22' })}`,

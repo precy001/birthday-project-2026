@@ -89,8 +89,7 @@ export const content = {
     nowPlaying: 'Now playing',
     title: 'Can’t Help Falling in Love',
     artist: 'Elvis Presley',
-    chips: ['Played [x] times', '[mostly by you]'], // ✍️
-    line: '[Your line about why this is our song]', // ✍️
+    line: "You intorduced me to this song, and i actually can't help falling in love with you🥹", // ✍️
     // 🎵 your copy of the song, saved as public/audio/our-song.mp3. It loops through the whole story,
     //    starting the moment she first touches the screen (phones need one tap before any sound).
     audio: 'audio/our-song.mp3',

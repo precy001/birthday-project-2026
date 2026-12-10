@@ -54,23 +54,28 @@ music.loop = true;
 music.preload = 'none';
 music.src = url(C.song.audio);
 let soundOn = true;
-let musicStarted = false;
+let musicStarted = false; // true once the song is actually playing
 let musicMissing = false;
 music.addEventListener('error', () => {
   musicMissing = true;
   stage.classList.remove('has-sound');
+  console.warn(`[song] Couldn't load ${music.src} — put your song at public/${C.song.audio}`);
+  // Only while you're testing with npm run dev: say so on screen instead of staying silent.
+  if (import.meta.env.DEV) toast(`Song not found: public/${C.song.audio}`);
 });
 
 function startMusic() {
   if (musicStarted || musicMissing || !soundOn) return;
-  musicStarted = true;
+  // Safe to call on every tap until the song is really playing: whichever tap the browser accepts starts it.
   music
     .play()
     .then(() => {
+      if (musicStarted) return;
+      musicStarted = true;
       stage.classList.add('has-sound');
       fadeIn();
     })
-    .catch(() => (musicStarted = false));
+    .catch(() => {});
 }
 /** A soft 1.5s fade-in (phones that don't allow volume changes just start at full volume). */
 function fadeIn() {
@@ -91,7 +96,7 @@ function fadeIn() {
 /* Start the song as early as the browser allows:
    1. try straight away (works where sound is allowed before a tap, e.g. a laptop she has used the site on);
    2. otherwise the very first touch, click or key press anywhere starts it — phones require one tap before any sound. */
-const UNLOCK = ['pointerup', 'touchend', 'click', 'keydown'] as const;
+const UNLOCK = ['pointerdown', 'mousedown', 'pointerup', 'touchend', 'click', 'keydown'] as const;
 const unlock = () => startMusic();
 UNLOCK.forEach((t) => addEventListener(t, unlock, { capture: true, passive: true }));
 const stopUnlocking = () => UNLOCK.forEach((t) => removeEventListener(t, unlock, { capture: true }));
