@@ -1,0 +1,334 @@
+import './styles/app.css';
+import { registerSW } from 'virtual:pwa-register';
+import { cards } from './cards';
+import { content as C } from './content';
+import { countUp, listenForBlow, makeShareImage } from './effects';
+
+const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const url = (p: string) => new URL(p, document.baseURI).href;
+
+/* ---------- Build the stage once ---------- */
+const SOUND_ON = '<svg class="on" aria-hidden="true" width="22" height="22" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M3 8v4h3l4 3.5v-11L6 8z"/><path d="M13.5 7.2a4 4 0 0 1 0 5.6M15.8 5a7 7 0 0 1 0 10"/></svg>';
+const SOUND_OFF = '<svg class="off" aria-hidden="true" width="22" height="22" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M3 8v4h3l4 3.5v-11L6 8z"/><path d="m13 7.5 5 5m0-5-5 5"/></svg>';
+
+const app = document.getElementById('app')!;
+app.innerHTML = `<div class="frame"><div class="stage" role="region" aria-roledescription="story" aria-label="For ${C.her}">
+<div class="progress" aria-hidden="true">${cards.map(() => '<span class="seg"><i></i></span>').join('')}</div>
+<button class="sound" data-action="sound" aria-pressed="true" aria-label="Music">${SOUND_ON}${SOUND_OFF}</button>
+${cards.map((c, i) => `<section class="card" tabindex="-1" data-card="${c.id}" aria-roledescription="slide" aria-label="${i + 1} of ${cards.length}" style="background:${c.bg}">${c.html}</section>`).join('')}
+<div class="toast" role="status" aria-live="polite"></div>
+</div></div>`;
+
+const frame = app.firstElementChild as HTMLElement;
+const stage = frame.firstElementChild as HTMLElement;
+const progress = stage.querySelector<HTMLElement>('.progress')!;
+const segs = [...progress.children] as HTMLElement[];
+const cardEls = [...stage.querySelectorAll<HTMLElement>('.card')];
+const soundBtn = stage.querySelector<HTMLButtonElement>('.sound')!;
+const toastEl = stage.querySelector<HTMLElement>('.toast')!;
+const themeMeta = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
+
+/* ---------- Fit the 390×844 design to any screen ---------- */
+function fit() {
+  const w = frame.clientWidth;
+  const h = frame.clientHeight;
+  const s = Math.min(w / 390, h / 844, 1.25);
+  stage.style.setProperty('--s', String(s));
+  stage.classList.toggle('is-framed', w >= 600 && w > 390 * s + 48);
+}
+addEventListener('resize', fit, { passive: true });
+fit();
+
+/* ---------- Toast ---------- */
+let toastT = 0;
+function toast(msg: string) {
+  toastEl.textContent = msg;
+  toastEl.classList.add('show');
+  clearTimeout(toastT);
+  toastT = window.setTimeout(() => toastEl.classList.remove('show'), 2600);
+}
+
+/* ---------- Audio: the song and the voice note ---------- */
+const music = new Audio();
+music.loop = true;
+music.preload = 'none';
+music.src = url(C.song.audio);
+let soundOn = true;
+let musicStarted = false;
+let musicMissing = false;
+music.addEventListener('error', () => {
+  musicMissing = true;
+  stage.classList.remove('has-sound');
+});
+
+function startMusic() {
+  if (musicStarted || musicMissing || !soundOn) return;
+  musicStarted = true;
+  music.preload = 'auto';
+  music.play().then(() => stage.classList.add('has-sound')).catch(() => (musicStarted = false));
+}
+function resumeMusic() {
+  if (soundOn && musicStarted && voice.paused && !document.hidden) music.play().catch(() => {});
+}
+function toggleSound() {
+  soundOn = !soundOn;
+  soundBtn.setAttribute('aria-pressed', String(soundOn));
+  if (soundOn) {
+    if (musicStarted) resumeMusic();
+    else startMusic();
+  } else music.pause();
+}
+
+const voice = new Audio();
+voice.preload = 'none';
+voice.src = url(C.letter.voice);
+let voiceBtn: HTMLElement | null = null;
+function setVoiceUI(on: boolean) {
+  voiceBtn?.classList.toggle('is-playing', on);
+}
+function toggleVoice(btn: HTMLElement) {
+  voiceBtn = btn;
+  if (voice.paused) {
+    music.pause();
+    voice
+      .play()
+      .then(() => setVoiceUI(true))
+      .catch(() => {
+        toast('Voice note coming soon');
+        resumeMusic();
+      });
+  } else stopVoice();
+}
+function stopVoice() {
+  if (!voice.paused) voice.pause();
+  setVoiceUI(false);
+  resumeMusic();
+}
+voice.addEventListener('ended', () => {
+  setVoiceUI(false);
+  voice.currentTime = 0;
+  resumeMusic();
+});
+
+/* ---------- Keep the screen awake while she's reading ---------- */
+let wakeLock: WakeLockSentinel | null = null;
+async function keepAwake() {
+  try {
+    wakeLock = (await navigator.wakeLock?.request('screen')) ?? null;
+  } catch {
+    /* not supported — fine */
+  }
+}
+
+/* ---------- Navigation ---------- */
+let index = -1;
+let cleanup: (() => void)[] = [];
+
+function hydrate(el: Element | undefined) {
+  el?.querySelectorAll<HTMLImageElement>('img[data-src]').forEach((img) => {
+    img.src = url(img.dataset.src!);
+    img.removeAttribute('data-src');
+  });
+}
+
+function go(i: number) {
+  if (i < 0 || i >= cards.length || i === index) return;
+  cleanup.forEach((f) => f());
+  cleanup = [];
+  if (index >= 0) cardEls[index].classList.remove('is-active', 'is-listening');
+  if (cards[index]?.id === 'letter') stopVoice();
+  stage.classList.remove('is-paused');
+
+  index = i;
+  const c = cards[i];
+  const el = cardEls[i];
+  el.classList.add('is-active');
+  el.focus({ preventScroll: true });
+
+  stage.style.setProperty('--seg-track', c.seg[0]);
+  stage.style.setProperty('--seg-fill', c.seg[1]);
+  document.documentElement.style.setProperty('--page-bg', c.bg);
+  themeMeta?.setAttribute('content', c.bg);
+
+  segs.forEach((s, j) => (s.className = j < i ? 'seg done' : 'seg'));
+  const seg = segs[i];
+  void seg.offsetWidth; // restart the fill
+  const timed = c.duration > 0 && !reduced;
+  seg.className = `seg now ${timed ? 'timed' : 'manual'}`;
+  if (timed) seg.style.setProperty('--d', `${c.duration}ms`);
+
+  for (let k = i; k <= i + 2; k++) hydrate(cardEls[k]);
+  el.querySelectorAll<HTMLElement>('[data-count]').forEach((n) => cleanup.push(countUp(n)));
+  if (c.id === 'letter') cleanup.push(revealLetter(el));
+  if (c.id === 'summary') prepareShare();
+
+  history.replaceState(null, '', i ? `#${i + 1}` : location.pathname + location.search);
+}
+const next = () => (index === 0 ? begin() : go(index + 1));
+const prev = () => go(index - 1);
+function begin() {
+  startMusic();
+  keepAwake();
+  go(1);
+}
+
+// auto-advance when the progress segment finishes filling
+progress.addEventListener('animationend', (e) => {
+  const seg = (e.target as HTMLElement).parentElement;
+  if (seg === segs[index] && seg.classList.contains('timed')) go(index + 1);
+});
+
+/* ---------- Tap right = next, tap left = back, hold = pause, swipe ---------- */
+let down: { x: number; y: number } | null = null;
+let holdT = 0;
+let held = false;
+frame.addEventListener('pointerdown', (e) => {
+  if (!musicStarted && index > 0) startMusic();
+  if ((e.target as Element).closest('button, a, [data-interactive]')) return;
+  down = { x: e.clientX, y: e.clientY };
+  held = false;
+  holdT = window.setTimeout(() => {
+    held = true;
+    stage.classList.add('is-paused');
+  }, 260);
+});
+function endPress(e: PointerEvent, cancelled = false) {
+  clearTimeout(holdT);
+  if (!down) return;
+  const d = down;
+  down = null;
+  if (held) {
+    held = false;
+    stage.classList.remove('is-paused');
+    return;
+  }
+  if (cancelled) return;
+  const dx = e.clientX - d.x;
+  const dy = e.clientY - d.y;
+  if (Math.abs(dx) > 45 && Math.abs(dx) > Math.abs(dy)) return dx < 0 ? next() : prev();
+  if (Math.hypot(dx, dy) > 12) return;
+  const r = frame.getBoundingClientRect();
+  if ((e.clientX - r.left) / r.width < 0.35) prev();
+  else next();
+}
+frame.addEventListener('pointerup', (e) => endPress(e));
+frame.addEventListener('pointercancel', (e) => endPress(e, true));
+frame.addEventListener('contextmenu', (e) => e.preventDefault());
+
+stage.addEventListener('click', (e) => {
+  const t = (e.target as Element).closest<HTMLElement>('[data-nav], [data-action]');
+  if (!t) return;
+  const card = t.closest<HTMLElement>('.card');
+  switch (t.dataset.nav ?? t.dataset.action) {
+    case 'next': return next();
+    case 'prev': return prev();
+    case 'restart': return go(1);
+    case 'begin': return begin();
+    case 'sound': return toggleSound();
+    case 'voice': return toggleVoice(t);
+    case 'blow': return card && blow(card);
+    case 'relight': return card?.classList.remove('is-out');
+    case 'share': return share();
+  }
+});
+
+addEventListener('keydown', (e) => {
+  if (e.key === 'ArrowRight' || e.key === 'PageDown') next();
+  else if (e.key === 'ArrowLeft' || e.key === 'PageUp') prev();
+});
+
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) {
+    stage.classList.add('is-paused');
+    music.pause();
+    if (!voice.paused) stopVoice();
+  } else {
+    stage.classList.remove('is-paused');
+    resumeMusic();
+    if (wakeLock?.released) keepAwake();
+  }
+});
+
+/* ---------- The letter: paragraphs appear as she reads ---------- */
+function revealLetter(card: HTMLElement) {
+  const art = card.querySelector<HTMLElement>('.letter')!;
+  const ps = [...art.querySelectorAll<HTMLElement>('.lp')];
+  ps.forEach((p) => {
+    p.classList.remove('in');
+    p.style.transitionDelay = '';
+  });
+  art.scrollTop = 0;
+  const t0 = performance.now();
+  let n = 0;
+  const io = new IntersectionObserver(
+    (entries) => {
+      for (const en of entries) {
+        if (!en.isIntersecting) continue;
+        const p = en.target as HTMLElement;
+        p.style.transitionDelay = performance.now() - t0 < 1200 ? `${1.4 + n++ * 0.9}s` : '0.05s';
+        p.classList.add('in');
+        io.unobserve(p);
+      }
+    },
+    { root: art, threshold: 0.3 },
+  );
+  ps.forEach((p) => io.observe(p));
+  return () => io.disconnect();
+}
+
+/* ---------- The candle ---------- */
+let stopListening: (() => void) | null = null;
+function blowOut(card: HTMLElement) {
+  stopListening?.();
+  stopListening = null;
+  card.classList.remove('is-listening');
+  card.classList.add('is-out');
+  navigator.vibrate?.([30, 40, 60]);
+}
+async function blow(card: HTMLElement) {
+  if (card.classList.contains('is-listening')) return blowOut(card);
+  card.classList.add('is-listening');
+  const stop = await listenForBlow(() => blowOut(card));
+  if (!card.classList.contains('is-listening')) return stop();
+  stopListening = stop;
+  cleanup.push(() => {
+    stopListening?.();
+    stopListening = null;
+    card.classList.remove('is-listening');
+  });
+}
+
+/* ---------- Share to status: a story-sized picture of the last card ---------- */
+let shareFile: File | null = null;
+let shareJob: Promise<void> | null = null;
+function prepareShare() {
+  if (shareFile || shareJob) return;
+  shareJob = makeShareImage()
+    .then((b) => void (shareFile = new File([b], 'anita-and-ultimate.png', { type: 'image/png' })))
+    .catch(() => {})
+    .finally(() => (shareJob = null));
+}
+async function share() {
+  if (!shareFile) {
+    prepareShare();
+    await shareJob;
+  }
+  const f = shareFile;
+  if (!f) return toast('Couldn’t make the picture — try again');
+  if (navigator.canShare?.({ files: [f] })) {
+    navigator.share({ files: [f] }).catch(() => {});
+    return;
+  }
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(f);
+  a.download = f.name;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+  toast('Picture saved — post it from your gallery');
+}
+
+/* ---------- Start ---------- */
+const startAt = Math.min(Math.max(parseInt(location.hash.slice(1), 10) - 1 || 0, 0), cards.length - 1);
+go(startAt);
+
+if (import.meta.env.VITE_NO_SW !== '1') registerSW({ immediate: true });

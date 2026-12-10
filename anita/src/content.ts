@@ -1,0 +1,170 @@
+/**
+ * EVERYTHING ANITA SEES LIVES IN THIS FILE.
+ *
+ * ✍️  = your words go here (replace the [bracketed] text)
+ * 📷  = a photo: put the file in /public/photos and set `src`, e.g. 'photos/first.jpg'
+ *       Leave src as '' to show the placeholder box.
+ * 🎵  = audio: put the file in /public/audio (paths below)
+ *
+ * Numbers marked "from chat" were counted from your WhatsApp export (14 Jun 2025 – 10 Dec 2026).
+ */
+
+export type Photo = { src: string; alt: string; label: string };
+
+export const content = {
+  her: 'Anita',
+  him: 'Tife',
+
+  /* 1 · Hello */
+  hello: {
+    greeting: 'Hey Baby.',
+    headline: 'I made you something.', // ✍️
+    hint: 'Turn your sound up, then tap.',
+    cta: 'Begin',
+  },
+
+  /* 2 · Title */
+  title: {
+    names: 'Anita × Tife',
+    lines: ['A year', '& four', 'months', 'of us.'],
+    ticker: '476 days ✦ 138,504 messages ✦ 947 I love yous ✦', // from chat
+  },
+
+  /* 3 · Where it started */
+  beginning: {
+    kicker: 'Chapter one',
+    lead: 'We met on',
+    date: '14 June',
+    year: '2025',
+    firstText: 'First text: “Hii” · 8:08pm', // from chat
+    photo: { src: '', alt: 'Our first photo', label: 'Our first photo' } as Photo, // 📷
+    caption: 'day one',
+    sticker: ['Day', 'one'],
+    official: '25 Aug 2025 · officially us',
+    line: '[Where you met, and your line about that day]', // ✍️
+  },
+
+  /* 4 · Days together (counted from 25 Aug 2025 to 14 Dec 2026) */
+  days: {
+    lead: 'Since 25 August 2025, we’ve had',
+    days: 476,
+    unit: 'days together.',
+    hours: '11,424',
+    minutes: '685,440',
+    line: '[Your line about all those days]', // ✍️
+  },
+
+  /* 5 · Our texts (from chat) */
+  texts: {
+    lead: 'Since 14 June 2025, on WhatsApp',
+    total: 138504,
+    unit: 'messages.',
+    you: { label: 'You', count: '70,683', width: 100 },
+    me: { label: 'Me', count: '67,821', width: 96 },
+    diff: 'You out-texted me by 2,862.',
+    tiles: [
+      { n: '10,625', label: 'times I called you “baby”', color: '#D4FF3A' },
+      { n: '614', label: 'times I asked if you’d eaten', color: '#FFB3C7' },
+      { n: '625', label: 'voice notes from you (I sent 77)', color: '#FFF7EA' },
+      { n: '305', label: 'days in a row we texted, no breaks', color: '#D4FF3A' },
+    ],
+    pills: ['Busiest: 18 & 23 June 2025 · 904 each', '6,487 sent after midnight'],
+  },
+
+  /* 6 · Our song */
+  song: {
+    heading: ['Our song', 'of the year'],
+    cover: { src: '', alt: 'Song cover', label: 'Cover' } as Photo, // 📷 square image
+    nowPlaying: 'Now playing',
+    title: '[Song title]', // ✍️
+    artist: '[Artist]', // ✍️
+    chips: ['Played [x] times', '[mostly by you]'], // ✍️
+    line: '[Your line about why this is our song]', // ✍️
+    audio: 'audio/our-song.mp3', // 🎵 plays softly through the whole story after she taps Begin
+  },
+
+  /* 7 · Our words (from chat) */
+  words: {
+    heading: 'Our most-said words',
+    sub: 'From 138,504 messages since 14 June 2025',
+    pills: [
+      { word: 'baby', count: '13,050', size: 42, rot: -3, pad: '14px 22px', bg: '#FFB3C7', fg: '#022C22' },
+      { word: 'chai', count: '694', size: 22, rot: 5, pad: '10px 16px', outline: true },
+      { word: 'good morning', count: '850', size: 26, rot: 2, pad: '12px 20px', bg: '#047857', fg: '#FFF7EA' },
+      { word: 'okay baby', count: '3,588', size: 30, rot: -2, pad: '12px 20px', bg: '#022C22', fg: '#D4FF3A' },
+      { word: 'Papa', count: '330', size: 18, rot: 4, pad: '10px 14px', outline: true },
+      { word: 'have you eaten?', count: '731', size: 24, rot: -4, pad: '10px 18px', bg: '#FFF7EA', fg: '#022C22' },
+      { word: 'I love you', count: '947', size: 26, rot: 3, pad: '12px 20px', bg: '#022C22', fg: '#A7F3D0' },
+    ],
+    stats: [
+      { label: 'Good morning first', value: 'Me, 287 days', color: '#D4FF3A' },
+      { label: 'Longest call · 2 Dec 2025', value: '2 hours', color: '#FFF7EA' },
+    ],
+  },
+
+  /* 8 · Top 5 */
+  top5: {
+    kicker: 'My top 5',
+    heading: 'Things I love about you',
+    items: ['[Your laugh]', '[How you take care of me]', '[Your mind]', '[Your voice in the morning]', '[How home feels with you]'], // ✍️ #1 first
+    closing: '[Your closing line for this list]', // ✍️
+  },
+
+  /* 9 · Moments */
+  moments: {
+    heading: 'Moments I keep on replay',
+    photos: [
+      { src: '', alt: 'Moment one', label: 'Photo', caption: '[that night]' }, // 📷 ✍️
+      { src: '', alt: 'Moment two', label: 'Photo', caption: '[our trip]' }, // 📷 ✍️
+      { src: '', alt: 'Moment three', label: 'Photo', caption: '[you, being you]' }, // 📷 ✍️
+    ],
+    pill: '974 photos sent to each other', // from chat
+  },
+
+  /* 10 · The letter */
+  letter: {
+    kicker: 'Okay. No more numbers.',
+    title: 'Just me.',
+    salutation: 'My [what you call her],', // ✍️
+    paragraphs: [
+      '[Your letter to Anita starts here — every word of it yours.]', // ✍️ add as many paragraphs as you like
+      '[It can be as long as it needs to be. On her phone it appears line by line as she reads.]',
+    ],
+    closing: '[Your last line to her]', // ✍️
+    signature: '— [Your name]', // ✍️
+    voiceLabel: 'Hear me say it',
+    voice: 'audio/voice-note.mp3', // 🎵 your voice note
+  },
+
+  /* 11 · Happy birthday */
+  birthday: {
+    ticker: 'Happy birthday ✦ Happy birthday ✦ Happy birthday ✦ Happy birthday ✦',
+    date: 'December 14',
+    lead: 'Happy birthday,',
+    name: 'Anita',
+    cta: 'Make a wish, then blow',
+    listening: 'Now blow… (or tap again)',
+    hint: 'Tap — or blow gently into your phone.',
+    afterWish: '[Your line after she blows out the candle]', // ✍️
+    relight: 'Light it again',
+  },
+
+  /* 12 · Our story so far */
+  summary: {
+    kicker: 'Our story so far',
+    photo: { src: '', alt: 'Us', label: 'Us' } as Photo, // 📷 square photo of you two
+    names: 'Anita × Ultimate',
+    since: 'a year & four months',
+    days: '476',
+    daysLabel: 'days together',
+    grid: [
+      { label: 'Our song', value: '[Song title]' }, // ✍️
+      { label: 'Most said', value: '“baby” · 13,050' },
+      { label: 'Messages', value: '138,504' },
+      { label: 'Top thing I love', value: '[#1 on your list]' }, // ✍️
+    ],
+    next: { label: 'Next chapter', value: 'Loading… forever' }, // ✍️
+    share: 'Share to my status',
+    again: 'Watch again',
+  },
+};

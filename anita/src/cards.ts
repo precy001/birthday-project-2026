@@ -1,0 +1,375 @@
+import { content as C, type Photo } from './content';
+
+export type Card = {
+  id: string;
+  bg: string;
+  /** progress-bar track + fill colours on this card */
+  seg: [string, string];
+  /** ms before auto-advancing; 0 = waits for her */
+  duration: number;
+  html: string;
+};
+
+const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
+const STAR = 'M50 0 57 31 82 12 67 39 100 38 70 51 96 70 63 64 70 97 50 70 30 97 37 64 4 70 30 51 0 38 33 39 18 12 43 31z';
+const HEART = 'M12 21s-7.5-4.6-9.6-9.3C.9 8.3 3 4.5 6.6 4.5c2.1 0 3.6 1.2 5.4 3.2 1.8-2 3.3-3.2 5.4-3.2 3.6 0 5.7 3.8 4.2 7.2C19.5 16.4 12 21 12 21z';
+const chevL = '<svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2"><path d="M10 3 5 8l5 5"/></svg>';
+const chevR = '<svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 3 5 5-5 5"/></svg>';
+const IVORY_SEG: [string, string] = ['rgba(255,247,234,.28)', '#FFF7EA'];
+const DARK_SEG: [string, string] = ['rgba(2,44,34,.2)', '#022C22'];
+
+function nav(prev: [border: string, color: string] | null, next: { bg: string; fg: string }) {
+  return (
+    (prev ? `<button class="nav-prev" data-nav="prev" aria-label="Previous" style="border:1px solid ${prev[0]};color:${prev[1]}">${chevL}</button>` : '') +
+    `<button class="nav-next" data-nav="next" style="background:${next.bg};color:${next.fg}">Next${chevR}</button>`
+  );
+}
+
+/** A photo, or the design's placeholder box while `src` is empty. Images load just before their card. */
+function photo(p: Photo, box: string, slot: string) {
+  if (p.src) return `<img class="photo" data-src="${esc(p.src)}" alt="${esc(p.alt)}" style="${box}" decoding="async">`;
+  return `<div class="slot" role="img" aria-label="${esc(p.alt)}" style="${box};${slot}">${esc(p.label)}</div>`;
+}
+
+/* ------------------------------------------------------------------ */
+
+const hello: Card = {
+  id: 'hello',
+  bg: '#022C22',
+  seg: IVORY_SEG,
+  duration: 0,
+  html: `
+<div aria-hidden="true" class="abs" style="right:-170px;top:-120px;width:460px;height:460px;background:#10B981;animation:morph 9s ease-in-out infinite"></div>
+<div aria-hidden="true" class="abs" style="left:-90px;bottom:130px;width:220px;height:220px;background:#047857;animation:morph 11s ease-in-out infinite reverse"></div>
+<div aria-hidden="true" class="abs" style="left:230px;top:300px;width:70px;height:70px;border-radius:50%;background:#FFB3C7;animation:pulse 2.4s ease-in-out infinite"></div>
+<svg aria-hidden="true" class="abs" width="120" height="120" viewBox="0 0 100 100" style="left:34px;top:120px;animation:spin 18s linear infinite"><path fill="#D4FF3A" d="${STAR}"/></svg>
+<div class="abs" style="left:28px;right:28px;bottom:120px;display:flex;flex-direction:column;gap:18px;color:#FFF7EA">
+  <p class="up" style="font-family:var(--serif);font-style:italic;font-size:54px;line-height:1;animation-delay:.2s">${esc(C.hello.greeting)}</p>
+  <h1 class="up" style="font-weight:800;font-size:52px;line-height:.95;letter-spacing:-.03em;color:#D4FF3A;animation-delay:.7s">${esc(C.hello.headline)}</h1>
+  <p class="up" style="margin-top:6px;display:flex;align-items:center;gap:10px;font-size:16px;font-weight:500;color:#A7F3D0;animation-delay:1.3s"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M3 8v4h3l4 3.5v-11L6 8z"/><path d="M13.5 7.2a4 4 0 0 1 0 5.6M15.8 5a7 7 0 0 1 0 10"/></svg>${esc(C.hello.hint)}</p>
+</div>
+<button class="nav-next" data-action="begin" style="background:#D4FF3A;color:#022C22">${esc(C.hello.cta)}${chevR}</button>`,
+};
+
+const title: Card = {
+  id: 'title',
+  bg: '#047857',
+  seg: ['rgba(255,247,234,.3)', '#FFF7EA'],
+  duration: 6500,
+  html: `
+<div aria-hidden="true" class="abs" style="right:-60px;top:70px;width:170px;height:170px;border-radius:50%;background:#FFB3C7;animation:pulseBig 3s ease-in-out infinite"></div>
+<svg aria-hidden="true" class="abs" width="230" height="230" viewBox="0 0 100 100" style="left:170px;top:560px;animation:spin 22s linear infinite"><path fill="#022C22" d="${STAR}"/></svg>
+<p class="up abs" style="left:28px;top:44px;font-size:15px;font-weight:600;letter-spacing:.02em;color:#FFF7EA">${esc(C.title.names)}</p>
+<div class="abs" style="left:26px;right:20px;top:116px">
+  <h1 style="font-weight:800;font-size:84px;line-height:.86;letter-spacing:-.045em;text-transform:uppercase;color:#FFF7EA">${C.title.lines
+    .map((l, i, a) => `<span class="up" style="display:block;${i === a.length - 1 ? 'color:#D4FF3A;' : ''}animation-delay:${0.15 + i * 0.2}s">${esc(l)}</span>`)
+    .join('')}</h1>
+</div>
+<div aria-hidden="true" class="abs" style="left:-60px;top:478px;width:520px;height:54px;background:#D4FF3A;transform:rotate(-6deg);overflow:hidden;display:flex;align-items:center">
+  <div style="display:flex;white-space:nowrap;animation:marquee 14s linear infinite;font-weight:800;font-size:20px;letter-spacing:.02em;text-transform:uppercase;color:#022C22">
+    <span style="padding-right:24px">${esc(C.title.ticker)} ${esc(C.title.ticker)}</span><span style="padding-right:24px">${esc(C.title.ticker)} ${esc(C.title.ticker)}</span>
+  </div>
+</div>
+${nav(['rgba(255,247,234,.5)', '#FFF7EA'], { bg: '#FFF7EA', fg: '#022C22' })}`,
+};
+
+const B = C.beginning;
+const beginning: Card = {
+  id: 'beginning',
+  bg: '#FFB3C7',
+  seg: DARK_SEG,
+  duration: 9000,
+  html: `
+<svg aria-hidden="true" class="abs" width="300" height="300" viewBox="0 0 100 100" style="left:-110px;bottom:120px;animation:spin 30s linear infinite"><circle cx="50" cy="50" r="46" fill="none" stroke="#FF8FAB" stroke-width="7" stroke-dasharray="2 7"/></svg>
+<p class="up abs" style="left:28px;top:44px;font-size:15px;font-weight:600;color:#022C22">${esc(B.kicker)}</p>
+<div class="abs" style="left:26px;right:20px;top:84px;color:#022C22">
+  <p class="up" style="font-size:22px;font-weight:600;animation-delay:.15s">${esc(B.lead)}</p>
+  <p class="up" style="margin-top:8px;font-weight:800;font-size:70px;line-height:.9;letter-spacing:-.04em;text-transform:uppercase;color:#064E3B;animation-delay:.35s">${esc(B.date)}</p>
+  <p class="up" style="font-weight:800;font-size:70px;line-height:.9;letter-spacing:-.04em;color:transparent;-webkit-text-stroke:2px #064E3B;animation-delay:.5s">${esc(B.year)}</p>
+</div>
+<p class="up abs" style="left:26px;top:252px;padding:7px 13px;border-radius:999px;border:2px solid #064E3B;color:#064E3B;font-size:13px;font-weight:700;animation-delay:.65s">${esc(B.firstText)}</p>
+<figure class="abs" style="left:72px;top:290px;width:250px;padding:10px 10px 0;background:#FFF7EA;box-shadow:0 22px 44px rgba(2,44,34,.28);animation:dropTilt 1s .8s cubic-bezier(.2,.8,.2,1) both">
+  ${photo(B.photo, 'width:230px;height:236px', 'background:#F7D5DE;color:#6B2D3E;font-size:13px;font-weight:500')}
+  <figcaption style="font-family:var(--serif);font-style:italic;font-size:22px;text-align:center;padding:8px 0 10px;color:#064E3B">${esc(B.caption)}</figcaption>
+</figure>
+<div aria-hidden="true" class="abs" style="right:34px;top:262px;width:88px;height:88px;border-radius:50%;background:#D4FF3A;display:flex;align-items:center;justify-content:center;text-align:center;font-weight:800;font-size:17px;line-height:1;text-transform:uppercase;color:#022C22;animation:stamp .7s 1.5s cubic-bezier(.2,.8,.2,1) both">${B.sticker.map(esc).join('<br>')}</div>
+<p class="up abs" style="left:26px;top:596px;padding:8px 14px;border-radius:999px;background:#022C22;color:#FFB3C7;font-size:14px;font-weight:700;animation-delay:1.7s">${esc(B.official)}</p>
+<p class="up abs" style="left:28px;right:28px;top:652px;font-family:var(--serif);font-style:italic;font-size:28px;line-height:1.15;color:#022C22;animation-delay:2s">${esc(B.line)}</p>
+${nav(['rgba(2,44,34,.45)', '#022C22'], { bg: '#022C22', fg: '#FFF7EA' })}`,
+};
+
+const D = C.days;
+const days: Card = {
+  id: 'days',
+  bg: '#022C22',
+  seg: IVORY_SEG,
+  duration: 9000,
+  html: `
+<div class="rp" aria-hidden="true"></div><div class="rp" aria-hidden="true" style="animation-delay:1.2s"></div><div class="rp" aria-hidden="true" style="animation-delay:2.4s"></div>
+<div class="abs" style="left:26px;right:24px;top:64px;display:flex;flex-direction:column;color:#FFF7EA">
+  <p class="up" style="font-size:22px;font-weight:600;color:#A7F3D0">${esc(D.lead)}</p>
+  <p data-count="${D.days}" aria-label="${D.days}" style="margin-top:14px;font-weight:800;font-size:168px;line-height:.85;letter-spacing:-.05em;color:#D4FF3A;font-variant-numeric:tabular-nums">${D.days}</p>
+  <p class="up" style="margin-top:10px;font-size:34px;font-weight:700;letter-spacing:-.02em;animation-delay:1.4s">${esc(D.unit)}</p>
+  <div style="margin-top:44px;display:flex;flex-direction:column;gap:10px">
+    <p class="up" style="font-size:26px;font-weight:600;color:#A7F3D0;animation-delay:2.1s">That’s <span style="color:#FFF7EA">${esc(D.hours)}</span> hours.</p>
+    <p class="up" style="font-size:26px;font-weight:600;color:#A7F3D0;animation-delay:2.6s"><span style="color:#FFF7EA">${esc(D.minutes)}</span> minutes.</p>
+  </div>
+  <p class="up" style="margin-top:52px;font-family:var(--serif);font-style:italic;font-size:36px;line-height:1.05;color:#FFB3C7;animation-delay:3.3s">${esc(D.line)}</p>
+</div>
+${nav(['rgba(255,247,234,.5)', '#FFF7EA'], { bg: '#D4FF3A', fg: '#022C22' })}`,
+};
+
+const T = C.texts;
+const texts: Card = {
+  id: 'texts',
+  bg: '#A7F3D0',
+  seg: DARK_SEG,
+  duration: 11000,
+  html: `
+<p class="up abs" style="left:26px;top:44px;font-size:15px;font-weight:600;color:#064E3B">${esc(T.lead)}</p>
+<p class="abs" data-count="${T.total}" aria-label="${T.total.toLocaleString('en-US')}" style="left:22px;top:80px;font-weight:800;font-size:84px;line-height:.85;letter-spacing:-.05em;font-variant-numeric:tabular-nums;color:#022C22">${T.total.toLocaleString('en-US')}</p>
+<p class="up abs" style="left:26px;top:166px;font-size:30px;font-weight:700;letter-spacing:-.02em;color:#022C22;animation-delay:1.2s">${esc(T.unit)}</p>
+<div class="abs" style="left:26px;right:26px;top:228px;display:flex;flex-direction:column;gap:12px;color:#022C22">
+  ${[T.you, T.me]
+    .map(
+      (p, i) => `<div style="display:flex;flex-direction:column;gap:5px">
+    <div style="display:flex;justify-content:space-between;font-size:14px;font-weight:700"><span>${esc(p.label)}</span><span>${esc(p.count)}</span></div>
+    <div class="bar" style="width:${p.width}%;background:${i ? '#047857' : '#022C22'};animation-delay:${1.4 + i * 0.2}s"></div>
+  </div>`,
+    )
+    .join('')}
+  <p class="up" style="margin-top:2px;font-size:15px;font-weight:600;color:#064E3B;animation-delay:2s">${esc(T.diff)}</p>
+</div>
+<div class="abs" style="left:20px;right:20px;top:376px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px">
+  ${T.tiles
+    .map(
+      (t, i) =>
+        `<div class="tile" style="animation-delay:${2.3 + i * 0.2}s"><p style="font-weight:800;font-size:32px;line-height:1;color:${t.color}">${esc(t.n)}</p><p style="margin-top:6px;font-size:13px;font-weight:600;line-height:1.3;color:#A7F3D0">${esc(t.label)}</p></div>`,
+    )
+    .join('')}
+</div>
+<div class="up abs" style="left:20px;right:20px;top:648px;display:flex;flex-wrap:wrap;gap:8px;color:#022C22;animation-delay:3.3s">
+  <span style="padding:8px 14px;border-radius:999px;background:#FFF7EA;font-size:14px;font-weight:700">${esc(T.pills[0])}</span>
+  <span style="padding:8px 14px;border-radius:999px;border:2px solid #022C22;font-size:14px;font-weight:700">${esc(T.pills[1])}</span>
+</div>
+${nav(['rgba(2,44,34,.5)', '#022C22'], { bg: '#022C22', fg: '#D4FF3A' })}`,
+};
+
+const S = C.song;
+const song: Card = {
+  id: 'song',
+  bg: '#065F46',
+  seg: IVORY_SEG,
+  duration: 11000,
+  html: `
+<div aria-hidden="true" class="abs" style="left:-80px;top:380px;width:200px;height:200px;border-radius:50%;background:#047857"></div>
+<div aria-hidden="true" class="abs" style="right:-50px;top:120px;width:130px;height:130px;border-radius:50%;background:#FFB3C7"></div>
+<h2 class="up abs" style="left:26px;right:26px;top:48px;font-weight:800;font-size:40px;line-height:.95;letter-spacing:-.03em;color:#D4FF3A">${S.heading.map(esc).join('<br>')}</h2>
+<div aria-hidden="true" class="abs" style="left:60px;top:160px;width:270px;height:270px;border-radius:50%;background:repeating-radial-gradient(circle,#0B0F0D 0 3px,#1C2520 3px 4px);box-shadow:0 24px 50px rgba(0,0,0,.4);display:flex;align-items:center;justify-content:center;animation:spin 7s linear infinite">
+  ${photo(S.cover, 'width:112px;height:112px;border-radius:50%', 'background:#A7F3D0;color:#064E3B')}
+</div>
+<div class="abs" style="left:26px;right:26px;top:462px;display:flex;flex-direction:column;gap:6px;color:#FFF7EA">
+  <div class="up" style="display:flex;align-items:center;gap:10px;animation-delay:.6s">
+    <div aria-hidden="true" style="display:flex;align-items:flex-end;gap:3px;height:22px"><span class="eq"></span><span class="eq" style="animation-delay:.2s"></span><span class="eq" style="animation-delay:.4s"></span><span class="eq" style="animation-delay:.1s"></span></div>
+    <p style="font-size:13px;font-weight:600;letter-spacing:.14em;text-transform:uppercase;color:#A7F3D0">${esc(S.nowPlaying)}</p>
+  </div>
+  <p class="up" style="margin-top:4px;font-weight:800;font-size:40px;line-height:1;letter-spacing:-.03em;animation-delay:.8s">${esc(S.title)}</p>
+  <p class="up" style="font-size:20px;font-weight:500;color:#A7F3D0;animation-delay:.9s">${esc(S.artist)}</p>
+  <div class="up" style="margin-top:14px;display:flex;flex-wrap:wrap;gap:8px;animation-delay:1.3s">
+    <span style="padding:8px 14px;border-radius:20px;background:#D4FF3A;color:#022C22;font-size:14px;font-weight:700">${esc(S.chips[0])}</span>
+    <span style="padding:8px 14px;border-radius:20px;border:1px solid #FFB3C7;color:#FFB3C7;font-size:14px;font-weight:600">${esc(S.chips[1])}</span>
+  </div>
+  <p class="up" style="margin-top:18px;font-family:var(--serif);font-style:italic;font-size:28px;line-height:1.1;animation-delay:1.8s">${esc(S.line)}</p>
+</div>
+${nav(['rgba(255,247,234,.5)', '#FFF7EA'], { bg: '#FFF7EA', fg: '#022C22' })}`,
+};
+
+const W = C.words;
+const words: Card = {
+  id: 'words',
+  bg: '#D4FF3A',
+  seg: DARK_SEG,
+  duration: 10000,
+  html: `
+<h2 class="up abs" style="left:26px;right:26px;top:48px;font-weight:800;font-size:42px;line-height:.95;letter-spacing:-.035em;color:#022C22">${esc(W.heading)}</h2>
+<p class="up abs" style="left:26px;right:26px;top:148px;font-size:16px;font-weight:600;color:#064E3B;animation-delay:.2s">${esc(W.sub)}</p>
+<div class="abs" style="left:22px;right:22px;top:200px;display:flex;flex-wrap:wrap;align-items:center;gap:12px 10px;color:#022C22">
+  ${W.pills
+    .map(
+      (p, i) =>
+        `<span class="pill" style="--r:${p.rot}deg;padding:${p.pad};${p.outline ? 'border:2px solid #022C22' : `background:${p.bg};color:${p.fg}`};font-size:${p.size}px;animation-delay:${(0.5 + i * 0.15).toFixed(2)}s">${esc(p.word)}<small>${esc(p.count)}</small></span>`,
+    )
+    .join('')}
+</div>
+<div class="up abs" style="left:22px;right:22px;top:646px;padding:16px 18px;border-radius:22px;background:#022C22;color:#FFF7EA;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;animation-delay:1.9s">
+  ${W.stats
+    .map(
+      (s) =>
+        `<div><p style="font-size:12px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:#A7F3D0">${esc(s.label)}</p><p style="margin-top:4px;font-size:24px;font-weight:800;color:${s.color}">${esc(s.value)}</p></div>`,
+    )
+    .join('')}
+</div>
+${nav(['rgba(2,44,34,.5)', '#022C22'], { bg: '#022C22', fg: '#D4FF3A' })}`,
+};
+
+const F = C.top5;
+const top5: Card = {
+  id: 'top5',
+  bg: '#022C22',
+  seg: IVORY_SEG,
+  duration: 11000,
+  html: `
+<svg aria-hidden="true" class="abs" width="190" height="190" viewBox="0 0 100 100" style="right:-60px;top:30px;animation:spin 26s linear infinite"><path fill="#047857" d="${STAR}"/></svg>
+<p class="up abs" style="left:26px;top:46px;font-size:15px;font-weight:600;color:#A7F3D0">${esc(F.kicker)}</p>
+<h2 class="up abs" style="left:26px;right:26px;top:72px;font-weight:800;font-size:40px;line-height:.95;letter-spacing:-.03em;color:#FFF7EA;animation-delay:.15s">${esc(F.heading)}</h2>
+<ol class="abs" style="left:22px;right:22px;top:186px;padding:0;list-style:none;display:flex;flex-direction:column;gap:8px;color:#FFF7EA">
+  ${F.items
+    .map((t, i) =>
+      i === 0
+        ? `<li class="row" style="padding:16px 18px;border-radius:20px;background:#FFB3C7;color:#022C22;animation-delay:2.4s"><span style="font-weight:800;font-size:54px;line-height:1;letter-spacing:-.04em;width:40px;flex:none">1</span><span style="font-weight:800;font-size:26px;line-height:1.05;letter-spacing:-.02em">${esc(t)}</span></li>`
+        : `<li class="row" style="padding:12px 18px;${i < F.items.length - 1 ? 'border-bottom:1px solid rgba(167,243,208,.2);' : ''}animation-delay:${(0.6 + (i - 1) * 0.4).toFixed(1)}s"><span style="font-weight:800;font-size:38px;line-height:1;color:#D4FF3A;width:40px;flex:none">${i + 1}</span><span style="font-weight:600;font-size:22px;line-height:1.15">${esc(t)}</span></li>`,
+    )
+    .join('')}
+</ol>
+<p class="up abs" style="left:26px;right:26px;top:640px;font-family:var(--serif);font-style:italic;font-size:26px;line-height:1.1;color:#FFB3C7;animation-delay:3s">${esc(F.closing)}</p>
+${nav(['rgba(255,247,234,.5)', '#FFF7EA'], { bg: '#D4FF3A', fg: '#022C22' })}`,
+};
+
+const M = C.moments;
+const POL = [
+  { pos: 'left:22px;top:150px;width:200px', box: 'width:184px;height:186px', slot: 'background:#D9F2E6;color:#064E3B', r: -6, d: 0.4 },
+  { pos: 'right:20px;top:236px;width:190px', box: 'width:174px;height:180px', slot: 'background:#FFE0E8;color:#6B2D3E', r: 5, d: 0.8 },
+  { pos: 'left:58px;top:470px;width:214px', box: 'width:198px;height:180px', slot: 'background:#EAF7C4;color:#3D4D0C', r: -2, d: 1.2 },
+];
+const moments: Card = {
+  id: 'moments',
+  bg: '#FFF7EA',
+  seg: ['rgba(2,44,34,.15)', '#064E3B'],
+  duration: 10000,
+  html: `
+<h2 class="up abs" style="left:26px;right:26px;top:48px;font-weight:800;font-size:40px;line-height:.95;letter-spacing:-.03em;color:#064E3B">${esc(M.heading)}</h2>
+${M.photos
+  .map(
+    (p, i) => `<figure class="pol" style="--r:${POL[i].r}deg;${POL[i].pos};animation-delay:${POL[i].d}s">
+  ${photo(p, POL[i].box, POL[i].slot)}
+  <figcaption style="font-family:var(--serif);font-style:italic;font-size:20px;text-align:center;padding:6px 0 8px;color:#064E3B">${esc(p.caption)}</figcaption>
+</figure>`,
+  )
+  .join('')}
+<svg aria-hidden="true" class="abs" width="64" height="64" viewBox="0 0 24 24" style="left:284px;top:484px;animation:beat 1.6s ease-in-out infinite"><path fill="#FF8FAB" d="${HEART}"/></svg>
+<p class="up abs" style="left:22px;top:712px;padding:10px 16px;border-radius:999px;background:#064E3B;color:#FFF7EA;font-size:15px;font-weight:700;animation-delay:1.8s">${esc(M.pill)}</p>
+${nav(['rgba(6,78,59,.45)', '#064E3B'], { bg: '#064E3B', fg: '#FFF7EA' })}`,
+};
+
+const L = C.letter;
+const letter: Card = {
+  id: 'letter',
+  bg: '#022C22',
+  seg: IVORY_SEG,
+  duration: 0,
+  html: `
+<p class="up-soft abs" style="left:26px;top:50px;font-weight:800;font-size:28px;letter-spacing:-.02em;color:#A7F3D0">${esc(L.kicker)}</p>
+<p class="up-soft abs" style="left:26px;top:88px;font-family:var(--serif);font-style:italic;font-size:54px;line-height:1;color:#FFF7EA;animation-delay:.9s">${esc(L.title)}</p>
+<article class="abs letter" data-interactive style="left:18px;right:18px;top:172px;max-height:504px;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;padding:26px 24px;border-radius:6px;background:#FFF7EA;color:#10261C;box-shadow:0 26px 60px rgba(0,0,0,.4);font-family:var(--serif);display:flex;flex-direction:column;gap:14px;user-select:text;-webkit-user-select:text">
+  <p class="lp" style="font-style:italic;font-size:30px;line-height:1.1;color:#064E3B">${esc(L.salutation)}</p>
+  ${L.paragraphs.map((p) => `<p class="lp" style="font-size:20px;line-height:1.4">${esc(p)}</p>`).join('')}
+  <p class="lp" style="font-style:italic;font-size:27px;line-height:1.15;color:#064E3B">${esc(L.closing)}</p>
+  <p class="lp" style="font-size:20px;text-align:right;color:#4A5E54">${esc(L.signature)}</p>
+</article>
+<button class="abs up voice" data-action="voice" aria-label="${esc(L.voiceLabel)}" style="left:18px;top:692px;z-index:6;height:50px;padding:0 20px 0 16px;border-radius:25px;border:1px solid #FFB3C7;background:transparent;color:#FFB3C7;display:flex;align-items:center;gap:12px;font-family:var(--sans);font-weight:700;font-size:15px;animation-delay:4s">
+  <svg class="i-play" aria-hidden="true" width="14" height="14" viewBox="0 0 14 14" fill="currentColor"><path d="M3 1.5v11L12.5 7z"/></svg>
+  <svg class="i-pause" aria-hidden="true" width="14" height="14" viewBox="0 0 14 14" fill="currentColor" style="display:none"><path d="M3 1.5h3v11H3zM8 1.5h3v11H8z"/></svg>
+  <span aria-hidden="true" style="display:flex;align-items:center;gap:3px"><span class="wv"></span><span class="wv" style="animation-delay:.15s"></span><span class="wv" style="animation-delay:.3s"></span><span class="wv" style="animation-delay:.45s"></span><span class="wv" style="animation-delay:.6s"></span></span>
+  ${esc(L.voiceLabel)}
+</button>
+${nav(['rgba(255,247,234,.5)', '#FFF7EA'], { bg: '#FFF7EA', fg: '#022C22' })}`,
+};
+
+/* confetti burst pieces: fixed pseudo-random spread so it looks the same every time */
+const BURST = Array.from({ length: 26 }, (_, i) => {
+  const a = (i / 26) * Math.PI * 2 + (i % 3) * 0.3;
+  const r = 120 + ((i * 37) % 110);
+  const col = ['#D4FF3A', '#FFB3C7', '#FFF7EA', '#A7F3D0'][i % 4];
+  return `<i style="--x:${Math.round(Math.cos(a) * r)}px;--y:${Math.round(Math.sin(a) * r * 1.4 + 120)}px;--rot:${(i * 47) % 360}deg;background:${col};animation-delay:${(i % 5) * 0.03}s"></i>`;
+}).join('');
+const CONFETTI = [
+  ['6%', 8, 14, '#D4FF3A', 0, 4.6, 0], ['16%', 10, 10, '#FFB3C7', 1.2, 5.4, 1], ['27%', 7, 16, '#FFF7EA', 2.6, 5, 0], ['38%', 9, 12, '#D4FF3A', 0.5, 6, 0],
+  ['50%', 10, 10, '#FFF7EA', 3.3, 4.8, 1], ['61%', 8, 15, '#FFB3C7', 1.8, 5, 0], ['72%', 9, 9, '#D4FF3A', 4, 5.6, 1], ['82%', 7, 14, '#FFF7EA', 0.9, 4.4, 0],
+  ['92%', 10, 12, '#FFB3C7', 2.2, 5.8, 0], ['45%', 6, 12, '#A7F3D0', 3.8, 5.2, 0],
+] as const;
+const Y = C.birthday;
+const birthday: Card = {
+  id: 'birthday',
+  bg: '#047857',
+  seg: ['rgba(255,247,234,.3)', '#FFF7EA'],
+  duration: 0,
+  html: `
+${CONFETTI.map(([l, w, h, c, d, dur, round]) => `<span class="cf" aria-hidden="true" style="left:${l};width:${w}px;height:${h}px;background:${c};animation-delay:${d}s;animation-duration:${dur}s${round ? ';border-radius:50%' : ''}"></span>`).join('')}
+<div aria-hidden="true" class="abs" style="left:-20px;top:42px;width:430px;height:46px;background:#D4FF3A;transform:rotate(-3deg);overflow:hidden;display:flex;align-items:center">
+  <div style="display:flex;white-space:nowrap;animation:marquee 10s linear infinite;font-weight:800;font-size:19px;text-transform:uppercase;color:#022C22"><span style="padding-right:20px">${esc(Y.ticker)}</span><span style="padding-right:20px">${esc(Y.ticker)}</span></div>
+</div>
+<div class="abs" style="left:24px;right:24px;top:118px;display:flex;flex-direction:column;align-items:center;gap:14px;text-align:center;color:#FFF7EA">
+  <div aria-hidden="true" style="position:relative;width:120px;height:190px;display:flex;flex-direction:column;align-items:center;justify-content:flex-end">
+    <div class="glow" style="position:absolute;top:-20px;left:50%;width:200px;height:200px;margin-left:-100px;border-radius:50%;background:radial-gradient(circle,rgba(255,226,150,.4),rgba(255,226,150,0) 65%)"></div>
+    <div class="burst" style="position:absolute;left:50%;top:44px;width:0;height:0">${BURST}</div>
+    <div class="flame" style="width:22px;height:40px;margin-bottom:2px;border-radius:50% 50% 50% 50% / 62% 62% 38% 38%;background:#FFE296;box-shadow:0 0 26px 8px rgba(255,226,150,.55);transform-origin:50% 100%;animation:flicker 1.4s ease-in-out infinite"></div>
+    <div style="width:2px;height:10px;background:#1A1A14"></div>
+    <div style="width:36px;height:118px;border-radius:5px 5px 2px 2px;background:repeating-linear-gradient(135deg,#FFF7EA 0 12px,#FFB3C7 12px 22px)"></div>
+  </div>
+  <p class="up" style="margin-top:8px;font-size:14px;font-weight:700;letter-spacing:.18em;text-transform:uppercase;color:#D4FF3A">${esc(Y.date)}</p>
+  <p class="up" style="font-family:var(--serif);font-style:italic;font-size:48px;line-height:1;animation-delay:.3s">${esc(Y.lead)}</p>
+  <h1 class="up" style="margin-top:-4px;font-weight:800;font-size:62px;line-height:.95;letter-spacing:-.04em;animation-delay:.5s">${esc(Y.name)}</h1>
+  <div class="when-lit" style="display:flex;flex-direction:column;align-items:center;gap:14px">
+    <button data-action="blow" style="margin-top:16px;height:52px;padding:0 26px;border-radius:26px;border:none;background:#D4FF3A;color:#022C22;font-family:var(--sans);font-weight:800;font-size:16px"><span class="when-idle">${esc(Y.cta)}</span><span class="when-listening">${esc(Y.listening)}</span></button>
+    <p style="font-size:15px;font-weight:500;color:#D1FAE5">${esc(Y.hint)}</p>
+  </div>
+  <div class="when-out" style="flex-direction:column;align-items:center;gap:14px">
+    <p style="margin-top:14px;font-family:var(--serif);font-style:italic;font-size:34px;line-height:1.05;color:#FFF7EA">${esc(Y.afterWish)}</p>
+    <button data-action="relight" style="height:44px;padding:0 16px;border:none;background:transparent;color:#D1FAE5;font-family:var(--sans);font-weight:600;font-size:14px;text-decoration:underline;text-underline-offset:5px">${esc(Y.relight)}</button>
+  </div>
+</div>
+${nav(['rgba(255,247,234,.5)', '#FFF7EA'], { bg: '#FFF7EA', fg: '#022C22' })}`,
+};
+
+const U = C.summary;
+const summary: Card = {
+  id: 'summary',
+  bg: '#022C22',
+  seg: IVORY_SEG,
+  duration: 0,
+  html: `
+<p class="up abs" style="left:26px;top:44px;font-size:15px;font-weight:600;color:#A7F3D0">${esc(U.kicker)}</p>
+<div class="abs" style="left:18px;right:18px;top:76px;padding:20px;border-radius:28px;background:#047857;color:#FFF7EA;overflow:hidden;display:flex;flex-direction:column;gap:18px;box-shadow:0 26px 60px rgba(0,0,0,.35);animation:cardPop .9s .2s cubic-bezier(.2,.8,.2,1) both">
+  <svg aria-hidden="true" class="abs" width="170" height="170" viewBox="0 0 100 100" style="right:-50px;top:150px;animation:spin 24s linear infinite"><path fill="#065F46" d="${STAR}"/></svg>
+  <div style="position:relative;display:flex;gap:14px;align-items:center">
+    ${photo(U.photo, 'flex:none;width:110px;height:110px;border-radius:16px', 'background:#A7F3D0;color:#064E3B')}
+    <div style="min-width:0">
+      <p style="font-weight:800;font-size:24px;line-height:1.05;letter-spacing:-.02em">${esc(U.names)}</p>
+      <p style="margin-top:6px;font-family:var(--serif);font-style:italic;font-size:22px;color:#D4FF3A">${esc(U.since)}</p>
+    </div>
+  </div>
+  <div style="position:relative;display:flex;align-items:baseline;gap:10px">
+    <p style="font-weight:800;font-size:88px;line-height:.85;letter-spacing:-.05em;color:#D4FF3A">${esc(U.days)}</p>
+    <p style="font-size:18px;font-weight:600">${esc(U.daysLabel)}</p>
+  </div>
+  <div style="position:relative;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px">
+    ${U.grid
+      .map(
+        (g) =>
+          `<div><p style="font-size:12px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:#D1FAE5">${esc(g.label)}</p><p style="margin-top:4px;font-size:20px;font-weight:800;line-height:1.1">${esc(g.value)}</p></div>`,
+      )
+      .join('')}
+  </div>
+  <div style="position:relative;display:flex;flex-direction:column;gap:8px">
+    <div style="display:flex;justify-content:space-between;font-size:12px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:#D1FAE5"><span>${esc(U.next.label)}</span><span style="color:#D4FF3A">${esc(U.next.value)}</span></div>
+    <div style="height:8px;border-radius:4px;background:rgba(2,44,34,.45);overflow:hidden"><div style="height:100%;width:40%;border-radius:4px;background:#D4FF3A;animation:load 4s ease-in-out infinite"></div></div>
+  </div>
+</div>
+<div class="up abs" style="left:18px;right:18px;top:566px;display:flex;gap:10px;animation-delay:1.2s">
+  <button data-action="share" style="flex:1;height:52px;border-radius:26px;border:none;background:#D4FF3A;color:#022C22;display:flex;align-items:center;justify-content:center;gap:8px;font-family:var(--sans);font-weight:800;font-size:15px"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M8 10V2M4.5 5.5 8 2l3.5 3.5M3 9v4h10V9"/></svg>${esc(U.share)}</button>
+  <button data-nav="restart" style="height:52px;padding:0 18px;border-radius:26px;border:1px solid rgba(255,247,234,.5);background:transparent;color:#FFF7EA;font-family:var(--sans);font-weight:700;font-size:15px">${esc(U.again)}</button>
+</div>
+<button class="nav-prev" data-nav="prev" aria-label="Previous" style="border:1px solid rgba(255,247,234,.5);color:#FFF7EA">${chevL}</button>`,
+};
+
+export const cards: Card[] = [hello, title, beginning, days, texts, song, words, top5, moments, letter, birthday, summary];
