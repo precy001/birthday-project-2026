@@ -25,39 +25,81 @@ export function countUp(el: HTMLElement, dur = 1700, delay = 300): () => void {
   };
 }
 
+export type BlowListener = {
+  stop: () => void;
+  /** false if the phone hasn't let the page start listening yet (needs one tap) */
+  running: () => boolean;
+  /** call from a tap to start listening when running() is false */
+  resume: () => Promise<boolean>;
+};
+type AudioCtor = typeof AudioContext;
+const audioCtor = (): AudioCtor =>
+  window.AudioContext || (window as unknown as { webkitAudioContext: AudioCtor }).webkitAudioContext;
+
 /**
  * Listens to the microphone and calls onBlow when she blows on it.
  * onLevel(0..1) reports how hard she's blowing, so the flame can bend with her breath.
  * Returns null if there's no microphone or she says no; the candle can still be tapped out.
  *
  * How it tells a breath from the song or talking: a breath on a phone mic is loud, mostly low
- * frequencies (wind rumble) and held for a moment. The threshold also adapts to the room, so the
- * music playing in the background doesn't blow the candle out on its own.
+ * frequencies (wind rumble) and held for a moment. The threshold follows the room, so the song
+ * playing in the background doesn't put the candle out on its own.
  */
 export async function listenForBlow(
-  ctx: AudioContext,
+  unlockedCtx: AudioContext | null,
   onLevel: (level: number) => void,
   onBlow: () => void,
-): Promise<{ stop: () => void } | null> {
+  onDebug?: (text: string) => void,
+): Promise<BlowListener | null> {
   const md = navigator.mediaDevices;
   if (!md?.getUserMedia) return null;
   let stream: MediaStream;
   try {
-    // echo cancellation keeps the song out of the mic; noise suppression is off because a breath IS noise
-    stream = await md.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: false, autoGainControl: false } });
+    // The raw mic: iPhones' voice processing (used for echo cancellation) strips out wind and breath noise.
+    stream = await md.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } });
   } catch {
     return null;
   }
-  if (ctx.state !== 'running') await ctx.resume().catch(() => {});
-  const source = ctx.createMediaStreamSource(stream);
-  const analyser = ctx.createAnalyser();
+  const AC = audioCtor();
+  const rate = stream.getAudioTracks()[0]?.getSettings?.().sampleRate;
+  // A fresh audio engine at the mic's own sample rate (iPhones can give silence when they don't match).
+  // Phones allow it to start once the mic is on; if not, fall back to the one unlocked by her earlier taps.
+  let ctx: AudioContext | null = null;
+  let own = true;
+  try {
+    ctx = rate ? new AC({ sampleRate: rate }) : new AC();
+  } catch {
+    try {
+      ctx = new AC();
+    } catch {
+      ctx = null;
+    }
+  }
+  if (ctx) await ctx.resume().catch(() => {});
+  if ((!ctx || ctx.state !== 'running') && unlockedCtx) {
+    await unlockedCtx.resume().catch(() => {});
+    if (unlockedCtx.state === 'running' || !ctx) {
+      ctx?.close().catch(() => {});
+      ctx = unlockedCtx;
+      own = false;
+    }
+  }
+  if (!ctx) {
+    stream.getTracks().forEach((t) => t.stop());
+    return null;
+  }
+  const audio = ctx;
+  const source = audio.createMediaStreamSource(stream);
+  const analyser = audio.createAnalyser();
   analyser.fftSize = 1024;
   analyser.smoothingTimeConstant = 0.2;
   source.connect(analyser);
   const wave = new Float32Array(analyser.fftSize);
   const spectrum = new Float32Array(analyser.frequencyBinCount);
-  const lowBins = Math.max(2, Math.round(600 / (ctx.sampleRate / analyser.fftSize)));
-  let room = 0.01;
+  const lowBins = Math.max(2, Math.round(600 / (audio.sampleRate / analyser.fftSize)));
+  // the loudest the room (and the song) has been over the last ~1.5 s; a breath must clearly beat it
+  const recent: number[] = [];
+  const RECENT = 90;
   let frames = 0;
   let hits = 0;
   let raf = 0;
@@ -68,6 +110,7 @@ export async function listenForBlow(
     cancelAnimationFrame(raf);
     source.disconnect();
     stream.getTracks().forEach((t) => t.stop());
+    if (own) audio.close().catch(() => {});
     onLevel(0);
   };
   const loop = () => {
@@ -91,14 +134,21 @@ export async function listenForBlow(
       if (i <= lowBins) low += power;
     }
     const lowShare = all > 0 ? low / all : 0;
-    // learn how loud the room (and the song) is, so only a real breath counts
     frames++;
-    if (frames < 25) room = Math.max(room, rms);
-    else if (rms < room * 1.6) room = room * 0.97 + rms * 0.03;
-    const threshold = Math.max(0.09, room * 3);
-    const breath = (rms > threshold && lowShare > 0.45) || (peak > 0.97 && rms > 0.18);
-    onLevel(Math.min(1, Math.max(0, (rms - room) / (threshold * 1.6))));
+    const ref = recent.length ? Math.max(...recent) : 0;
+    const threshold = Math.max(0.06, ref * 1.8);
+    const warm = frames > 20; // first third of a second: just listen to the room
+    const breath = warm && rms > threshold && (lowShare > 0.3 || peak > 0.9);
+    if (!breath) {
+      recent.push(rms);
+      if (recent.length > RECENT) recent.shift();
+    }
+    onLevel(Math.min(1, Math.max(0, (rms - ref) / (threshold * 1.2))));
     hits = breath ? hits + 1 : Math.max(0, hits - 1);
+    if (onDebug && frames % 6 === 0)
+      onDebug(
+        `audio ${audio.state} · ${audio.sampleRate} Hz\nlevel ${rms.toFixed(3)}  peak ${peak.toFixed(2)}  low ${(lowShare * 100).toFixed(0)}%\nneeds ${threshold.toFixed(3)} (music ${ref.toFixed(3)})\nbreath ${breath ? 'YES' : 'no'}  ${hits}/6`,
+      );
     if (hits >= 6) {
       stop();
       onBlow();
@@ -107,7 +157,14 @@ export async function listenForBlow(
     raf = requestAnimationFrame(loop);
   };
   loop();
-  return { stop };
+  return {
+    stop,
+    running: () => audio.state === 'running',
+    resume: async () => {
+      await audio.resume().catch(() => {});
+      return audio.state === 'running';
+    },
+  };
 }
 
 /* ------------------------------------------------------------------ */

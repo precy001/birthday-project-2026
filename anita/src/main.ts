@@ -2,7 +2,7 @@ import './styles/app.css';
 import { registerSW } from 'virtual:pwa-register';
 import { cards } from './cards';
 import { content as C } from './content';
-import { countUp, listenForBlow, makeShareImage } from './effects';
+import { countUp, listenForBlow, makeShareImage, type BlowListener } from './effects';
 
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const url = (p: string) => new URL(p, document.baseURI).href;
@@ -319,7 +319,7 @@ stage.addEventListener('click', (e) => {
     case 'begin': return begin();
     case 'sound': return toggleSound();
     case 'voice': return toggleVoice(t);
-    case 'blow': return card && blowOut(card);
+    case 'blow': return card && tapCandle(card);
     case 'relight': return card && relight(card);
     case 'share': return share();
     case 'view': return openView(Number(t.dataset.i));
@@ -392,29 +392,74 @@ const BIRTHDAY = cards.findIndex((c) => c.id === 'birthday');
   addEventListener(t, () => index >= BIRTHDAY - 2 && audioContext(), { capture: true, passive: true }),
 );
 
-let stopListening: (() => void) | null = null;
+let listener: BlowListener | null = null;
+let listenStarting = false;
+// Add ?debug=mic to the link to see what the microphone hears on the candle card.
+const micDebug = new URLSearchParams(location.search).get('debug') === 'mic' ? document.createElement('div') : null;
+if (micDebug) {
+  micDebug.className = 'mic-debug';
+  micDebug.textContent = 'mic: waiting…';
+  stage.append(micDebug);
+}
 function setWind(card: HTMLElement, level: number) {
   card.style.setProperty('--wind', level.toFixed(2));
 }
 async function startListening(card: HTMLElement) {
-  if (card.classList.contains('is-out') || stopListening) return;
-  card.classList.remove('no-mic');
+  if (card.classList.contains('is-out') || listener || listenStarting) return;
+  listenStarting = true;
+  card.classList.remove('no-mic', 'needs-tap');
   card.classList.add('is-listening');
-  const listener = await listenForBlow(audioContext(), (level) => setWind(card, level), () => blowOut(card));
-  if (!card.classList.contains('is-active') || card.classList.contains('is-out')) return listener?.stop();
-  if (!listener) {
+  const l = await listenForBlow(
+    audioContext(),
+    (level) => setWind(card, level),
+    () => blowOut(card),
+    micDebug ? (text) => (micDebug.textContent = text) : undefined,
+  );
+  listenStarting = false;
+  if (!card.classList.contains('is-active') || card.classList.contains('is-out')) return l?.stop();
+  if (!l) {
     // no microphone, or she said no: tapping the candle blows it out instead
     card.classList.remove('is-listening');
     card.classList.add('no-mic');
+    if (micDebug) micDebug.textContent = 'mic: not available or not allowed';
     return;
   }
-  stopListening = listener.stop;
+  listener = l;
+  // the phone wants one more tap before it lets the page listen: the candle asks for it
+  if (!l.running()) card.classList.add('needs-tap');
+  resumeMusic(); // some phones pause other sound when the mic switches on
+  duckMusic(true); // the song goes quiet while she makes her wish, so the phone hears her breath
+}
+/** Lower the song while the phone listens (iPhones do this by themselves; elsewhere it fades). */
+let duckRaf = 0;
+function duckMusic(on: boolean) {
+  cancelAnimationFrame(duckRaf);
+  const to = on ? 0.25 : 1;
+  const step = () => {
+    const v = music.volume + (to - music.volume) * 0.12;
+    try {
+      music.volume = Math.abs(v - to) < 0.02 ? to : v;
+    } catch {
+      return;
+    }
+    if (music.volume !== to) duckRaf = requestAnimationFrame(step);
+  };
+  step();
 }
 function stopListeningNow(card: HTMLElement) {
-  stopListening?.();
-  stopListening = null;
-  card.classList.remove('is-listening');
+  listener?.stop();
+  listener = null;
+  card.classList.remove('is-listening', 'needs-tap');
   setWind(card, 0);
+  duckMusic(false);
+  resumeMusic();
+}
+function tapCandle(card: HTMLElement) {
+  if (card.classList.contains('needs-tap') && listener) {
+    listener.resume().then((ok) => ok && card.classList.remove('needs-tap'));
+    return;
+  }
+  blowOut(card);
 }
 function blowOut(card: HTMLElement) {
   if (card.classList.contains('is-out')) return;
@@ -528,6 +573,15 @@ function closeView() {
   if (!reduced) collageVideos().forEach((v) => v.play().catch(() => {}));
 }
 lightbox.addEventListener('click', closeView);
+
+/* The voice-note button only shows once public/audio/voice-note.mp3 exists */
+const letterCard = cardEls[cards.findIndex((c) => c.id === 'letter')];
+const noVoice = () => letterCard?.classList.add('no-voice');
+fetch(url(C.letter.voice), { method: 'HEAD' })
+  .then((r) => {
+    if (!r.ok || !(r.headers.get('content-type') ?? '').startsWith('audio')) noVoice();
+  })
+  .catch(noVoice);
 
 /* ---------- Start ---------- */
 const startAt = Math.min(Math.max(parseInt(location.hash.slice(1), 10) - 1 || 0, 0), cards.length - 1);

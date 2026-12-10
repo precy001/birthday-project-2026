@@ -316,7 +316,7 @@ const letter: Card = {
 <p class="up-soft abs" style="left:26px;top:50px;font-weight:800;font-size:28px;letter-spacing:-.02em;color:#A7F3D0">${esc(L.kicker)}</p>
 <p class="up-soft abs" style="left:26px;top:88px;font-family:var(--serif);font-style:italic;font-size:54px;line-height:1;color:#FFF7EA;animation-delay:.9s">${esc(L.title)}</p>
 <article class="abs letter" data-interactive style="left:18px;right:18px;top:172px;max-height:504px;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;padding:26px 24px;border-radius:6px;background:#FFF7EA;color:#10261C;box-shadow:0 26px 60px rgba(0,0,0,.4);font-family:var(--serif);display:flex;flex-direction:column;gap:14px;user-select:text;-webkit-user-select:text">
-  <p class="lp" style="font-style:italic;font-size:30px;line-height:1.1;color:#064E3B">${esc(L.salutation)}</p>
+  ${L.salutation ? `<p class="lp" style="font-style:italic;font-size:30px;line-height:1.1;color:#064E3B">${esc(L.salutation)}</p>` : ''}
   ${L.paragraphs.map((p) => `<p class="lp" style="font-size:20px;line-height:1.4">${esc(p)}</p>`).join('')}
   <p class="lp" style="font-style:italic;font-size:27px;line-height:1.15;color:#064E3B">${esc(L.closing)}</p>
   <p class="lp" style="font-size:20px;text-align:right;color:#4A5E54">${esc(L.signature)}</p>
@@ -368,6 +368,7 @@ ${CONFETTI.map(([l, w, h, c, d, dur, round]) => `<span class="cf" aria-hidden="t
     <p data-interactive style="margin-top:16px;height:52px;padding:0 24px;border-radius:26px;background:#D4FF3A;color:#022C22;display:flex;align-items:center;gap:12px;font-weight:800;font-size:16px"><span class="mic-dot" aria-hidden="true"></span>${esc(Y.cta)}</p>
     <p class="when-mic" style="font-size:15px;font-weight:500;color:#D1FAE5">${esc(Y.hint)}</p>
     <p class="when-nomic" style="font-size:15px;font-weight:500;color:#D1FAE5">${esc(Y.noMic)}</p>
+    <p class="when-tap" style="font-size:15px;font-weight:500;color:#D1FAE5">${esc(Y.tapToListen)}</p>
   </div>
   <div class="when-out" style="flex-direction:column;align-items:center;gap:14px">
     <p style="margin-top:14px;font-family:var(--serif);font-style:italic;font-size:${fit(Y.afterWish, [[50, 34], [100, 28]], 24)}px;line-height:1.05;color:#FFF7EA">${esc(Y.afterWish)}</p>

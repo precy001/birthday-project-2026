@@ -149,15 +149,20 @@ export const content = {
   letter: {
     kicker: 'Okay. No more numbers.',
     title: 'Just me.',
-    salutation: 'My [what you call her],', // ✍️
+    salutation: '', // optional greeting line above the letter, e.g. 'My baby girl,'
     paragraphs: [
-      '[Your letter to Anita starts here — every word of it yours.]', // ✍️ add as many paragraphs as you like
-      '[It can be as long as it needs to be. On her phone it appears line by line as she reads.]',
+      "On this special day, I want to say happy birthday to my favorite person.",
+      "You have no idea how much happiness I feel since the moment you walked into my life.",
+      "Every challenge and every success we encounter made me realize that I do not want a life without you in it",
+      "I want to genuinely say thank you for everything you do",
+      "Thank you for being you, thank you for your patience, your understanding, support",
+      "We don’t have a perfect story, but we’ve survived every challenge by facing it together, and that’s my favorite thing about us.",
+      "On this day, I wish you all the good things that life has to offer",
     ],
-    closing: '[Your last line to her]', // ✍️
-    signature: '— [Your name]', // ✍️
+    closing: "Happy birthday once again my baby girl!❤️",
+    signature: '— Tife',
     voiceLabel: 'Hear me say it',
-    voice: 'audio/voice-note.mp3', // 🎵 your voice note
+    voice: 'audio/voice-note.mp3', // 🎵 your voice note; the button only shows once this file exists
   },
 
   /* 11 · Happy birthday */
@@ -169,6 +174,7 @@ export const content = {
     cta: 'Make a wish, then blow',
     hint: 'Blow towards your phone.',
     noMic: 'Tap the candle to blow it out.', // shown only if the phone can't listen
+    tapToListen: 'Tap the candle, then blow.', // shown only if the phone needs one more tap before it can listen
     afterWish: "On this special day, i don't just wish you happiness, i wish you the peace you brought into my life and i hope that every dream you've kept in your heart finds you, because no one deserves it more than you do❤️.", // ✍️
     relight: 'Light it again',
   },

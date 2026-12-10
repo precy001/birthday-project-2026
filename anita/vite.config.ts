@@ -33,8 +33,8 @@ export default defineConfig({
       injectRegister: false,
       includeAssets: ['icons/favicon.svg', 'icons/apple-touch-icon.png', 'og.png'],
       manifest: {
-        name: 'For Anita',
-        short_name: 'Anita',
+        name: 'Birthday gift #1',
+        short_name: 'Birthday gift #1',
         description: 'For Anita.',
         start_url: './',
         scope: './',

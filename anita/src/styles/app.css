@@ -224,6 +224,11 @@ img.photo { display: block; object-fit: cover; }
 .when-nomic { display: none; }
 .no-mic .when-nomic { display: block; }
 .no-mic .when-mic { display: none; }
+.when-tap { display: none; }
+.needs-tap .when-tap { display: block; }
+.needs-tap .when-mic { display: none; }
+.no-voice .voice { display: none !important; }
+.mic-debug { position: absolute; left: 10px; right: 10px; top: 96px; z-index: 30; padding: 8px 10px; border-radius: 10px; background: rgba(0, 0, 0, .72); color: #D4FF3A; font: 600 11px/1.4 ui-monospace, Menlo, monospace; white-space: pre; pointer-events: none; }
 .voice.is-playing .i-play { display: none; }
 .voice.is-playing .i-pause { display: block !important; }
 
