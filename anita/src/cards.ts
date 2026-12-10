@@ -173,6 +173,19 @@ ${nav(['rgba(2,44,34,.5)', '#022C22'], { bg: '#022C22', fg: '#D4FF3A' })}`,
 };
 
 const S = C.song;
+/** An original record label for the middle of the vinyl: the song's name and artist around the ring, a heart in the centre. */
+function recordLabel() {
+  const ring = `${S.title} • ${S.artist} • `.toUpperCase();
+  return `<svg width="112" height="112" viewBox="0 0 112 112" aria-hidden="true">
+    <defs><path id="label-ring" d="M56 56 m-41 0 a41 41 0 1 1 82 0 a41 41 0 1 1 -82 0"/></defs>
+    <circle cx="56" cy="56" r="56" fill="#FFB3C7"/>
+    <circle cx="56" cy="56" r="50" fill="none" stroke="#FF8FAB" stroke-width="1"/>
+    <circle cx="56" cy="56" r="33" fill="none" stroke="#FF8FAB" stroke-width="1"/>
+    <text font-family="'Bricolage Grotesque', sans-serif" font-weight="800" font-size="7.2" fill="#064E3B"><textPath href="#label-ring" textLength="250" lengthAdjust="spacing">${esc(ring)}</textPath></text>
+    <path transform="translate(41.5 40.5) scale(1.2)" fill="#047857" d="${HEART}"/>
+    <circle cx="56" cy="56" r="3.2" fill="#0B0F0D"/>
+  </svg>`;
+}
 const song: Card = {
   id: 'song',
   bg: '#065F46',
@@ -183,7 +196,7 @@ const song: Card = {
 <div aria-hidden="true" class="abs" style="right:-50px;top:120px;width:130px;height:130px;border-radius:50%;background:#FFB3C7"></div>
 <h2 class="up abs" style="left:26px;right:26px;top:48px;font-weight:800;font-size:40px;line-height:.95;letter-spacing:-.03em;color:#D4FF3A">${S.heading.map(esc).join('<br>')}</h2>
 <div aria-hidden="true" class="abs" style="left:60px;top:160px;width:270px;height:270px;border-radius:50%;background:repeating-radial-gradient(circle,#0B0F0D 0 3px,#1C2520 3px 4px);box-shadow:0 24px 50px rgba(0,0,0,.4);display:flex;align-items:center;justify-content:center;animation:spin 7s linear infinite">
-  ${photo(S.cover, 'width:112px;height:112px;border-radius:50%', 'background:#A7F3D0;color:#064E3B')}
+  ${S.cover.src ? photo(S.cover, 'width:112px;height:112px;border-radius:50%', 'background:#A7F3D0;color:#064E3B') : recordLabel()}
 </div>
 <div class="abs" style="left:26px;right:26px;top:452px;display:flex;flex-direction:column;gap:6px;color:#FFF7EA">
   <div class="up" style="display:flex;align-items:center;gap:10px;animation-delay:.6s">
@@ -369,6 +382,7 @@ ${CONFETTI.map(([l, w, h, c, d, dur, round]) => `<span class="cf" aria-hidden="t
     <p class="when-mic" style="font-size:15px;font-weight:500;color:#D1FAE5">${esc(Y.hint)}</p>
     <p class="when-nomic" style="font-size:15px;font-weight:500;color:#D1FAE5">${esc(Y.noMic)}</p>
     <p class="when-tap" style="font-size:15px;font-weight:500;color:#D1FAE5">${esc(Y.tapToListen)}</p>
+    <p class="when-stuck" style="font-size:15px;font-weight:600;color:#D4FF3A">${esc(Y.stuck)}</p>
   </div>
   <div class="when-out" style="flex-direction:column;align-items:center;gap:14px">
     <p style="margin-top:14px;font-family:var(--serif);font-style:italic;font-size:${fit(Y.afterWish, [[50, 34], [100, 28]], 24)}px;line-height:1.05;color:#FFF7EA">${esc(Y.afterWish)}</p>
@@ -412,9 +426,8 @@ const summary: Card = {
     <div style="height:8px;border-radius:4px;background:rgba(2,44,34,.45);overflow:hidden"><div style="height:100%;width:40%;border-radius:4px;background:#D4FF3A;animation:load 4s ease-in-out infinite"></div></div>
   </div>
 </div>
-<div class="up abs" style="left:18px;right:18px;top:566px;display:flex;gap:10px;animation-delay:1.2s">
-  <button data-action="share" style="flex:1;height:52px;border-radius:26px;border:none;background:#D4FF3A;color:#022C22;display:flex;align-items:center;justify-content:center;gap:8px;font-family:var(--sans);font-weight:800;font-size:15px"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M8 10V2M4.5 5.5 8 2l3.5 3.5M3 9v4h10V9"/></svg>${esc(U.share)}</button>
-  <button data-nav="restart" style="height:52px;padding:0 18px;border-radius:26px;border:1px solid rgba(255,247,234,.5);background:transparent;color:#FFF7EA;font-family:var(--sans);font-weight:700;font-size:15px">${esc(U.again)}</button>
+<div class="up abs" style="left:18px;right:18px;top:566px;display:flex;animation-delay:1.2s">
+  <button data-nav="restart" style="flex:1;height:52px;border-radius:26px;border:none;background:#D4FF3A;color:#022C22;display:flex;align-items:center;justify-content:center;gap:8px;font-family:var(--sans);font-weight:800;font-size:15px"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M2.5 8a5.5 5.5 0 1 0 1.6-3.9M2.5 2.5v3h3"/></svg>${esc(U.again)}</button>
 </div>
 <button class="nav-prev" data-nav="prev" aria-label="Previous" style="border:1px solid rgba(255,247,234,.5);color:#FFF7EA">${chevL}</button>`,
 };

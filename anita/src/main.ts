@@ -2,7 +2,7 @@ import './styles/app.css';
 import { registerSW } from 'virtual:pwa-register';
 import { cards } from './cards';
 import { content as C } from './content';
-import { countUp, listenForBlow, makeShareImage, type BlowListener } from './effects';
+import { countUp, listenForBlow, type BlowListener } from './effects';
 
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const url = (p: string) => new URL(p, document.baseURI).href;
@@ -224,7 +224,6 @@ function go(i: number) {
   const vids = [...el.querySelectorAll<HTMLVideoElement>('.mtile video')];
   if (!reduced) vids.forEach((v) => v.play().catch(() => {}));
   cleanup.push(() => vids.forEach((v) => v.pause()));
-  if (c.id === 'summary') prepareShare();
   if (c.id === 'birthday') {
     startListening(el);
     cleanup.push(() => stopListeningNow(el));
@@ -321,7 +320,6 @@ stage.addEventListener('click', (e) => {
     case 'voice': return toggleVoice(t);
     case 'blow': return card && tapCandle(card);
     case 'relight': return card && relight(card);
-    case 'share': return share();
     case 'view': return openView(Number(t.dataset.i));
     case 'close-view': return closeView();
   }
@@ -382,7 +380,12 @@ let audioCtx: AudioContext | null = null;
 function audioContext() {
   if (!audioCtx) {
     const AC: typeof AudioContext = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
-    audioCtx = new AC();
+    // 48 kHz is the rate phone microphones use, so the mic can plug straight into it later
+    try {
+      audioCtx = new AC({ sampleRate: 48000 });
+    } catch {
+      audioCtx = new AC();
+    }
   }
   if (audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
   return audioCtx;
@@ -394,6 +397,7 @@ const BIRTHDAY = cards.findIndex((c) => c.id === 'birthday');
 
 let listener: BlowListener | null = null;
 let listenStarting = false;
+let stuckT = 0;
 // Add ?debug=mic to the link to see what the microphone hears on the candle card.
 const micDebug = new URLSearchParams(location.search).get('debug') === 'mic' ? document.createElement('div') : null;
 if (micDebug) {
@@ -427,6 +431,8 @@ async function startListening(card: HTMLElement) {
   listener = l;
   // the phone wants one more tap before it lets the page listen: the candle asks for it
   if (!l.running()) card.classList.add('needs-tap');
+  // safety net: if nothing has happened after 7 seconds, quietly offer the tap
+  stuckT = window.setTimeout(() => card.classList.contains('is-listening') && card.classList.add('stuck'), 7000);
   resumeMusic(); // some phones pause other sound when the mic switches on
   duckMusic(true); // the song goes quiet while she makes her wish, so the phone hears her breath
 }
@@ -447,9 +453,10 @@ function duckMusic(on: boolean) {
   step();
 }
 function stopListeningNow(card: HTMLElement) {
+  clearTimeout(stuckT);
   listener?.stop();
   listener = null;
-  card.classList.remove('is-listening', 'needs-tap');
+  card.classList.remove('is-listening', 'needs-tap', 'stuck');
   setWind(card, 0);
   duckMusic(false);
   resumeMusic();
@@ -470,35 +477,6 @@ function blowOut(card: HTMLElement) {
 function relight(card: HTMLElement) {
   card.classList.remove('is-out');
   startListening(card);
-}
-
-/* ---------- Share to status: a story-sized picture of the last card ---------- */
-let shareFile: File | null = null;
-let shareJob: Promise<void> | null = null;
-function prepareShare() {
-  if (shareFile || shareJob) return;
-  shareJob = makeShareImage()
-    .then((b) => void (shareFile = new File([b], 'anita-and-ultimate.png', { type: 'image/png' })))
-    .catch(() => {})
-    .finally(() => (shareJob = null));
-}
-async function share() {
-  if (!shareFile) {
-    prepareShare();
-    await shareJob;
-  }
-  const f = shareFile;
-  if (!f) return toast('Couldn’t make the picture — try again');
-  if (navigator.canShare?.({ files: [f] })) {
-    navigator.share({ files: [f] }).catch(() => {});
-    return;
-  }
-  const a = document.createElement('a');
-  a.href = URL.createObjectURL(f);
-  a.download = f.name;
-  a.click();
-  setTimeout(() => URL.revokeObjectURL(a.href), 4000);
-  toast('Picture saved — post it from your gallery');
 }
 
 /* ---------- Moments: tap a photo or video to see it full screen ---------- */

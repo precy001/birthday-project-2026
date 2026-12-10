@@ -175,6 +175,7 @@ export const content = {
     hint: 'Blow towards your phone.',
     noMic: 'Tap the candle to blow it out.', // shown only if the phone can't listen
     tapToListen: 'Tap the candle, then blow.', // shown only if the phone needs one more tap before it can listen
+    stuck: 'Still lit? Tap the candle.', // appears after 7 seconds if the candle hasn't gone out
     afterWish: "On this special day, i don't just wish you happiness, i wish you the peace you brought into my life and i hope that every dream you've kept in your heart finds you, because no one deserves it more than you do❤️.", // ✍️
     relight: 'Light it again',
   },
@@ -182,7 +183,7 @@ export const content = {
   /* 12 · Our story so far */
   summary: {
     kicker: 'Our story so far',
-    photo: { src: '', alt: 'Us', label: 'Us' } as Photo, // 📷 square photo of you two
+    photo: { src: 'photos/us.jpg', alt: 'Anita and Tife', label: 'Us' } as Photo, // 📷 square photo of you two
     names: 'Anita × Tife',
     since: 'a year & four months',
     days: '476',
@@ -191,10 +192,9 @@ export const content = {
       { label: 'Our song', value: 'Can’t Help Falling in Love' },
       { label: 'Most said', value: '“baby” · 13,050' },
       { label: 'Messages', value: '138,504' },
-      { label: 'Top thing I love', value: '[#1 on your list]' }, // ✍️
+      { label: 'Top thing I love', value: 'You!' },
     ],
     next: { label: 'Next chapter', value: 'Loading… forever' }, // ✍️
-    share: 'Share to my status',
     again: 'Watch again',
   },
 };
