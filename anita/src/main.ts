@@ -121,7 +121,37 @@ addEventListener('load', () => {
   else setTimeout(warmMusic, 1200);
 });
 function resumeMusic() {
-  if (soundOn && musicStarted && voice.paused && !document.hidden) music.play().catch(() => {});
+  if (soundOn && musicStarted && !hushed && voice.paused && !document.hidden) music.play().catch(() => {});
+}
+
+/* While she makes her wish the song pauses, so the phone hears only her breath; it comes back the moment
+   the candle goes out. (iPhones don't let a web page turn the song down, so it can't just get quieter.) */
+let hushed = false;
+let fadeRaf = 0;
+function fadeMusic(to: number, done?: () => void) {
+  cancelAnimationFrame(fadeRaf);
+  const step = () => {
+    const before = music.volume;
+    const v = Math.abs(to - before) < 0.05 ? to : before + (to - before) * 0.25;
+    try {
+      music.volume = v;
+    } catch {
+      /* some phones don't allow it */
+    }
+    // finished, or a phone that ignores volume changes (iPhone): stop here
+    if (music.volume === to || music.volume === before) return done?.();
+    fadeRaf = requestAnimationFrame(step);
+  };
+  step();
+}
+function hushMusic(on: boolean) {
+  if (on === hushed) return;
+  hushed = on;
+  if (on) fadeMusic(0, () => hushed && music.pause());
+  else {
+    resumeMusic();
+    fadeMusic(1);
+  }
 }
 function toggleSound() {
   soundOn = !soundOn;
@@ -413,6 +443,7 @@ async function startListening(card: HTMLElement) {
   listenStarting = true;
   card.classList.remove('no-mic', 'needs-tap');
   card.classList.add('is-listening');
+  hushMusic(true); // the song pauses for her wish, so the phone hears her breath
   const l = await listenForBlow(
     audioContext(),
     (level) => setWind(card, level),
@@ -425,6 +456,7 @@ async function startListening(card: HTMLElement) {
     // no microphone, or she said no: tapping the candle blows it out instead
     card.classList.remove('is-listening');
     card.classList.add('no-mic');
+    hushMusic(false);
     if (micDebug) micDebug.textContent = 'mic: not available or not allowed';
     return;
   }
@@ -433,24 +465,6 @@ async function startListening(card: HTMLElement) {
   if (!l.running()) card.classList.add('needs-tap');
   // safety net: if nothing has happened after 7 seconds, quietly offer the tap
   stuckT = window.setTimeout(() => card.classList.contains('is-listening') && card.classList.add('stuck'), 7000);
-  resumeMusic(); // some phones pause other sound when the mic switches on
-  duckMusic(true); // the song goes quiet while she makes her wish, so the phone hears her breath
-}
-/** Lower the song while the phone listens (iPhones do this by themselves; elsewhere it fades). */
-let duckRaf = 0;
-function duckMusic(on: boolean) {
-  cancelAnimationFrame(duckRaf);
-  const to = on ? 0.25 : 1;
-  const step = () => {
-    const v = music.volume + (to - music.volume) * 0.12;
-    try {
-      music.volume = Math.abs(v - to) < 0.02 ? to : v;
-    } catch {
-      return;
-    }
-    if (music.volume !== to) duckRaf = requestAnimationFrame(step);
-  };
-  step();
 }
 function stopListeningNow(card: HTMLElement) {
   clearTimeout(stuckT);
@@ -458,8 +472,7 @@ function stopListeningNow(card: HTMLElement) {
   listener = null;
   card.classList.remove('is-listening', 'needs-tap', 'stuck');
   setWind(card, 0);
-  duckMusic(false);
-  resumeMusic();
+  hushMusic(false);
 }
 function tapCandle(card: HTMLElement) {
   if (card.classList.contains('needs-tap') && listener) {

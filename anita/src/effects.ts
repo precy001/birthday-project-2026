@@ -39,9 +39,9 @@ const audioCtor = (): AudioCtor =>
  * onLevel(0..1) reports how hard she's blowing, so the flame can bend with her breath.
  * Returns null if there's no microphone or she says no; the candle can still be tapped out.
  *
- * How it tells a breath from the song or talking: a breath on a phone mic is loud, mostly low
- * frequencies (wind rumble) and held for a moment. The threshold follows the room, so the song
- * playing in the background doesn't put the candle out on its own.
+ * How it tells a breath: a breath on a phone mic is loud (3× the room), mostly low frequencies
+ * (wind rumble) and held for a moment. The song pauses while it listens (see main.ts), so it can't
+ * put the candle out on its own or drown her breath out.
  */
 export async function listenForBlow(
   unlockedCtx: AudioContext | null,
@@ -100,11 +100,15 @@ export async function listenForBlow(
   const wave = new Float32Array(analyser.fftSize);
   const spectrum = new Float32Array(analyser.frequencyBinCount);
   const lowBins = Math.max(2, Math.round(600 / (audio.sampleRate / analyser.fftSize)));
-  // the loudest the room (and the song) has been over the last ~1.5 s; a breath must clearly beat it
-  const recent: number[] = [];
-  const RECENT = 90;
-  let frames = 0;
-  let hits = 0;
+  // How the room usually sounds: the middle value of the last ~2.5 s. The newest ⅓ s is left out, so a
+  // breath that builds up slowly can't raise its own bar (that's what kept the candle lit on iPhones).
+  const past: { t: number; rms: number }[] = [];
+  const HISTORY = 2.5;
+  const SKIP = 0.33;
+  const HOLD = 0.13; // seconds of breath needed, so a click or a cough doesn't count
+  let held = 0;
+  let last = performance.now();
+  let shown = 0;
   let loudest = 0;
   let raf = 0;
   let stopped = false;
@@ -140,22 +144,27 @@ export async function listenForBlow(
       if (i <= lowBins) low += power;
     }
     const lowShare = all > 0 ? low / all : 0;
-    frames++;
-    const ref = recent.length ? Math.max(...recent) : 0;
-    const threshold = Math.max(0.06, ref * 1.8);
-    const warm = frames > 20; // first third of a second: just listen to the room
-    const breath = warm && rms > threshold && (lowShare > 0.3 || peak > 0.9);
-    if (!breath) {
-      recent.push(rms);
-      if (recent.length > RECENT) recent.shift();
-    }
-    onLevel(Math.min(1, Math.max(0, (rms - ref) / (threshold * 1.2))));
-    hits = breath ? hits + 1 : Math.max(0, hits - 1);
-    if (onDebug && frames % 6 === 0)
+    const now = performance.now();
+    const dt = Math.min(0.1, (now - last) / 1000);
+    last = now;
+    past.push({ t: now, rms });
+    while (past.length && past[0].t < now - (HISTORY + SKIP) * 1000) past.shift();
+    const settled = past.filter((p) => p.t < now - SKIP * 1000).map((p) => p.rms);
+    settled.sort((a, b) => a - b);
+    const ready = settled.length >= 15;
+    const room = ready ? settled[settled.length >> 1] : 0;
+    // a breath must be 3× the room; until there's enough to judge the room (first ~½ s) only a strong one counts
+    const threshold = ready ? Math.max(0.05, room * 3) : 0.1;
+    const breath = rms > threshold && (lowShare > 0.6 || peak > 0.95);
+    onLevel(Math.min(1, Math.max(0, (rms - room) / (threshold * 1.2))));
+    held = breath ? held + dt : Math.max(0, held - dt);
+    if (onDebug && now - shown > 120) {
+      shown = now;
       onDebug(
-        `audio ${audio.state} · engine ${audio.sampleRate} Hz · mic ${rate ?? '?'} Hz${own ? ' (new)' : ''}\nmic filters: echo ${settings.echoCancellation ?? '?'} · noise ${settings.noiseSuppression ?? '?'} · gain ${settings.autoGainControl ?? '?'}\nlevel ${rms.toFixed(3)}  loudest ${loudest.toFixed(3)}  peak ${peak.toFixed(2)}  low ${(lowShare * 100).toFixed(0)}%\nneeds ${threshold.toFixed(3)} (music ${ref.toFixed(3)})\nbreath ${breath ? 'YES' : 'no'}  ${hits}/6`,
+        `audio ${audio.state} · ${audio.sampleRate} Hz · mic ${rate ?? '?'} Hz · filters ${settings.echoCancellation === false ? 'off' : (settings.echoCancellation ?? '?')}\nlevel ${rms.toFixed(3)}  room ${room.toFixed(3)}  needs ${threshold.toFixed(3)}\nlow ${(lowShare * 100).toFixed(0)}%  peak ${peak.toFixed(2)}  loudest ${loudest.toFixed(3)}\nbreath ${breath ? 'YES' : 'no'}  ${Math.round(Math.min(1, held / HOLD) * 100)}%`,
       );
-    if (hits >= 6) {
+    }
+    if (held >= HOLD) {
       stop();
       onBlow();
       return;
