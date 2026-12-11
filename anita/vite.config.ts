@@ -24,6 +24,8 @@ function preloadFonts(): Plugin {
 }
 
 export default defineConfig({
+  // a stamp that changes with every deploy, so phones always fetch the newest voice note
+  define: { __BUILD__: JSON.stringify(Date.now().toString(36)) },
   base: './',
   build: { target: 'es2021', cssMinify: true, assetsInlineLimit: 0, modulePreload: { polyfill: false } },
   plugins: [

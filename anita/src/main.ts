@@ -162,19 +162,22 @@ function toggleSound() {
   } else music.pause();
 }
 
+declare const __BUILD__: string;
+// ?v= changes with every deploy, so a phone never plays an older copy of the voice note it kept
+const voiceUrl = `${url(C.letter.voice)}?v=${__BUILD__}`;
 const voice = new Audio();
 voice.preload = 'none';
-voice.src = url(C.letter.voice);
+voice.src = voiceUrl;
 let voiceBtn: HTMLElement | null = null;
 function setVoiceUI(on: boolean) {
   voiceBtn?.classList.toggle('is-playing', on);
 }
-/* The voice note has the song mixed in softly underneath (iPhones can't turn a song down while something
-   else plays), so the main song steps aside while it plays and fades back in afterwards. */
+/* The song stops the moment the voice note starts, and fades back in from the same spot afterwards. */
 function toggleVoice(btn: HTMLElement) {
   voiceBtn = btn;
   if (voice.paused) {
-    fadeMusic(0, () => music.pause());
+    cancelAnimationFrame(fadeRaf);
+    music.pause();
     voice
       .play()
       .then(() => setVoiceUI(true))
@@ -583,7 +586,7 @@ lightbox.addEventListener('click', closeView);
 /* The voice-note button only shows once public/audio/voice-note.mp3 exists */
 const letterCard = cardEls[cards.findIndex((c) => c.id === 'letter')];
 const noVoice = () => letterCard?.classList.add('no-voice');
-fetch(url(C.letter.voice), { method: 'HEAD' })
+fetch(voiceUrl, { method: 'HEAD' })
   .then((r) => {
     if (!r.ok || !(r.headers.get('content-type') ?? '').startsWith('audio')) noVoice();
   })
