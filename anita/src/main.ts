@@ -128,11 +128,11 @@ function resumeMusic() {
    the candle goes out. (iPhones don't let a web page turn the song down, so it can't just get quieter.) */
 let hushed = false;
 let fadeRaf = 0;
-function fadeMusic(to: number, done?: () => void) {
+function fadeMusic(to: number, done?: () => void, speed = 0.25) {
   cancelAnimationFrame(fadeRaf);
   const step = () => {
     const before = music.volume;
-    const v = Math.abs(to - before) < 0.05 ? to : before + (to - before) * 0.25;
+    const v = Math.abs(to - before) < 0.05 ? to : before + (to - before) * speed;
     try {
       music.volume = v;
     } catch {
@@ -169,28 +169,41 @@ let voiceBtn: HTMLElement | null = null;
 function setVoiceUI(on: boolean) {
   voiceBtn?.classList.toggle('is-playing', on);
 }
+/* The voice note has the song mixed in softly underneath (iPhones can't turn a song down while something
+   else plays), so the main song steps aside while it plays and fades back in afterwards. */
 function toggleVoice(btn: HTMLElement) {
   voiceBtn = btn;
   if (voice.paused) {
-    music.pause();
+    fadeMusic(0, () => music.pause());
     voice
       .play()
       .then(() => setVoiceUI(true))
       .catch(() => {
         toast('Voice note coming soon');
-        resumeMusic();
+        songBack();
       });
   } else stopVoice();
 }
-function stopVoice() {
-  if (!voice.paused) voice.pause();
-  setVoiceUI(false);
+function songBack() {
+  try {
+    music.volume = 0;
+  } catch {
+    /* iPhones ignore this and just carry on at full volume */
+  }
   resumeMusic();
+  fadeMusic(1, undefined, 0.05);
+}
+function stopVoice() {
+  if (!voice.paused) {
+    voice.pause();
+    songBack();
+  }
+  setVoiceUI(false);
 }
 voice.addEventListener('ended', () => {
   setVoiceUI(false);
   voice.currentTime = 0;
-  resumeMusic();
+  songBack();
 });
 
 /* ---------- Keep the screen awake while she's reading ---------- */
@@ -232,6 +245,8 @@ function go(i: number) {
 
   index = i;
   const c = cards[i];
+  // while she reads the letter, quietly load the voice note so it starts the instant she taps it
+  if (c.id === 'letter' && voice.preload === 'none') voice.preload = 'auto';
   const el = cardEls[i];
   el.classList.add('is-active');
   el.focus({ preventScroll: true });
