@@ -182,7 +182,7 @@ function toggleVoice(btn: HTMLElement) {
       .play()
       .then(() => setVoiceUI(true))
       .catch(() => {
-        toast('Voice note coming soon');
+        toast('Couldn’t play the voice note. Tap to try again.');
         songBack();
       });
   } else stopVoice();
@@ -203,6 +203,12 @@ function stopVoice() {
   }
   setVoiceUI(false);
 }
+voice.addEventListener('error', () => {
+  if (!voiceBtn?.classList.contains('is-playing')) return;
+  setVoiceUI(false);
+  toast('Couldn’t play the voice note. Tap to try again.');
+  songBack();
+});
 voice.addEventListener('ended', () => {
   setVoiceUI(false);
   voice.currentTime = 0;
@@ -383,14 +389,22 @@ addEventListener('keydown', (e) => {
 });
 
 document.addEventListener('visibilitychange', () => {
+  const candle = cards[index]?.id === 'birthday' ? cardEls[index] : null;
   if (document.hidden) {
     stage.classList.add('is-paused');
     music.pause();
     if (!voice.paused) stopVoice();
+    // let go of the microphone while she's away (phones cut it off anyway); it listens again when she's back
+    if (candle && listener) {
+      clearTimeout(stuckT);
+      listener.stop();
+      listener = null;
+    }
   } else {
-    stage.classList.remove('is-paused');
+    if (lightbox.hidden) stage.classList.remove('is-paused'); // a memory she has open keeps the story paused
     resumeMusic();
     if (wakeLock?.released) keepAwake();
+    if (candle?.classList.contains('is-listening') && !candle.classList.contains('is-out')) startListening(candle);
   }
 });
 
@@ -479,6 +493,8 @@ async function startListening(card: HTMLElement) {
     return;
   }
   listener = l;
+  card.classList.add('is-listening');
+  hushMusic(true);
   // the phone wants one more tap before it lets the page listen: the candle asks for it
   if (!l.running()) card.classList.add('needs-tap');
   // safety net: if nothing has happened after 7 seconds, quietly offer the tap

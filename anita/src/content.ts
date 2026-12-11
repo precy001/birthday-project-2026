@@ -54,7 +54,7 @@ export const content = {
     caption: 'day one',
     sticker: ['Day', 'one'],
     official: '25 Aug 2025 · officially us',
-    line: 'We met at love garden and i honestly had no idea of what treasure i found myself that day.', // ✍️
+    line: 'We met at Love Garden and I honestly had no idea of what treasure I found myself that day.', // ✍️
   },
 
   /* 4 · Days together (counted from 25 Aug 2025 to 14 Dec 2026) */
@@ -64,7 +64,7 @@ export const content = {
     unit: 'days together.',
     hours: '11,424',
     minutes: '685,440',
-    line: "I look back at where we started and i realize how far we've come, every achievments we've made, every disagreements we've had, through the ups and downs, the good and bad, and i realize what a woman you are. If i don't do life with you, then i'd rather be alone.", // ✍️
+    line: "I look back at where we started and I realize how far we've come, every achievement we've made, every disagreement we've had, through the ups and downs, the good and bad, and I realize what a woman you are. If I don't do life with you, then I'd rather be alone.", // ✍️
   },
 
   /* 5 · Our texts (from chat) */
@@ -91,7 +91,7 @@ export const content = {
     nowPlaying: 'Now playing',
     title: 'Can’t Help Falling in Love',
     artist: 'Elvis Presley',
-    line: "You intorduced me to this song, and i actually can't help falling in love with you🥹", // ✍️
+    line: "You introduced me to this song, and I actually can't help falling in love with you🥹", // ✍️
     // 🎵 your copy of the song, saved as public/audio/our-song.mp3. It loops through the whole story,
     //    starting the moment she first touches the screen (phones need one tap before any sound).
     audio: 'audio/our-song.mp3',
@@ -152,14 +152,14 @@ export const content = {
     salutation: '', // optional greeting line above the letter, e.g. 'My baby girl,'
     paragraphs: [
       "On this special day, I want to say happy birthday to my favorite person.",
-      "You have no idea how much happiness I feel since the moment you walked into my life.",
-      "Every challenge and every success we encounter made me realize that I do not want a life without you in it",
-      "I want to genuinely say thank you for everything you do",
-      "Thank you for being you, thank you for your patience, your understanding, support",
+      "You have no idea how much happiness I've felt since the moment you walked into my life.",
+      "Every challenge and every success we encountered made me realize that I do not want a life without you in it.",
+      "I want to genuinely say thank you for everything you do.",
+      "Thank you for being you, thank you for your patience, your understanding and your support.",
       "We don’t have a perfect story, but we’ve survived every challenge by facing it together, and that’s my favorite thing about us.",
-      "On this day, I wish you all the good things that life has to offer",
+      "On this day, I wish you all the good things that life has to offer.",
     ],
-    closing: "Happy birthday once again my baby girl!❤️",
+    closing: "Happy birthday once again, my baby girl!❤️",
     signature: '— Tife',
     voiceLabel: 'Tap to play',
     voice: 'audio/voice-note.mp3', // 🎵 your voice note; the button only shows once this file exists
@@ -176,7 +176,7 @@ export const content = {
     noMic: 'Tap the candle to blow it out.', // shown only if the phone can't listen
     tapToListen: 'Tap the candle, then blow.', // shown only if the phone needs one more tap before it can listen
     stuck: 'Still lit? Tap the candle.', // appears after 7 seconds if the candle hasn't gone out
-    afterWish: "On this special day, i don't just wish you happiness, i wish you the peace you brought into my life and i hope that every dream you've kept in your heart finds you, because no one deserves it more than you do❤️.", // ✍️
+    afterWish: "On this special day, I don't just wish you happiness, I wish you the peace you brought into my life, and I hope that every dream you've kept in your heart finds you, because no one deserves it more than you do❤️", // ✍️
     relight: 'Light it again',
   },
 
