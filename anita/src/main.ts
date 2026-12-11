@@ -252,6 +252,8 @@ function go(i: number) {
   if (cards[index]?.id === 'letter') stopVoice();
   stage.classList.remove('is-paused');
 
+  clearTimeout(openT);
+  if (i === 0) cardEls[0].classList.remove('is-opening'); // back on the first card: the gift is wrapped again
   index = i;
   const c = cards[i];
   // while she reads the letter, quietly load the voice note so it starts the instant she taps it
@@ -275,6 +277,7 @@ function go(i: number) {
   for (let k = i; k <= i + 2; k++) hydrate(cardEls[k]);
   el.querySelectorAll<HTMLElement>('[data-count]').forEach((n) => cleanup.push(countUp(n)));
   if (c.id === 'letter') cleanup.push(revealLetter(el));
+  if (c.id === 'song') cleanup.push(songProgress(el));
   const vids = [...el.querySelectorAll<HTMLVideoElement>('.mtile video')];
   if (!reduced) vids.forEach((v) => v.play().catch(() => {}));
   cleanup.push(() => vids.forEach((v) => v.pause()));
@@ -287,10 +290,16 @@ function go(i: number) {
 }
 const next = () => (index === 0 ? begin() : go(index + 1));
 const prev = () => go(index - 1);
+/* Begin: the song starts on this tap, the gift's lid flies off and confetti bursts out, then the story starts. */
+let openT = 0;
 function begin() {
   startMusic();
   keepAwake();
-  go(1);
+  const hello = cardEls[0];
+  if (reduced || index !== 0 || hello.classList.contains('is-opening')) return go(1); // a second tap skips ahead
+  hello.classList.add('is-opening');
+  navigator.vibrate?.(20);
+  openT = window.setTimeout(() => go(1), 1050);
 }
 
 // auto-advance when the progress segment finishes filling
@@ -407,6 +416,25 @@ document.addEventListener('visibilitychange', () => {
     if (candle?.classList.contains('is-listening') && !candle.classList.contains('is-out')) startListening(candle);
   }
 });
+
+/* ---------- The song card: the progress bar follows the song that's actually playing ---------- */
+function songProgress(card: HTMLElement) {
+  const fill = card.querySelector<HTMLElement>('.sp-fill');
+  const now = card.querySelector<HTMLElement>('.sp-now');
+  const total = card.querySelector<HTMLElement>('.sp-total');
+  if (!fill || !now || !total) return () => {};
+  const time = (sec: number) => `${Math.floor(sec / 60)}:${String(Math.floor(sec % 60)).padStart(2, '0')}`;
+  const tick = () => {
+    const d = music.duration;
+    if (!Number.isFinite(d) || d <= 0) return;
+    fill.style.transform = `scaleX(${Math.min(1, music.currentTime / d)})`;
+    now.textContent = time(music.currentTime);
+    total.textContent = time(d);
+  };
+  tick();
+  const t = window.setInterval(tick, 300);
+  return () => clearInterval(t);
+}
 
 /* ---------- The letter: paragraphs appear as she reads ---------- */
 function revealLetter(card: HTMLElement) {

@@ -45,6 +45,17 @@ body {
   -webkit-touch-callout: none;
 }
 * { box-sizing: border-box; }
+/* Film grain over everything, so flat colour feels printed rather than digital. Static: costs nothing while things move. */
+body::after {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  pointer-events: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='a'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' seed='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 2.2 0 0 0 -1.25'/%3E%3C/filter%3E%3Cfilter id='b'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' seed='9' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 2.2 0 0 0 -1.25'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23a)'/%3E%3Crect width='100%25' height='100%25' filter='url(%23b)'/%3E%3C/svg%3E");
+  background-size: 200px 200px;
+  opacity: .24;
+}
 p, h1, h2, h3, figure, ol { margin: 0; }
 button { font: inherit; cursor: pointer; }
 button, a { -webkit-tap-highlight-color: transparent; }
@@ -236,8 +247,11 @@ img.photo { display: block; object-fit: cover; }
 .voice.is-playing .i-pause { display: block !important; }
 
 /* Moments collage */
-.mtile { position: absolute; z-index: 1; width: 113px; height: 200px; padding: 0; border: 3px solid #fff; border-radius: 14px; overflow: hidden; background: #D9F2E6; box-shadow: 0 14px 30px rgba(2, 44, 34, .22); animation: dropRot .8s cubic-bezier(.2, .8, .2, 1) both; }
+.mtile { position: absolute; z-index: 1; width: 113px; height: 200px; padding: 0; border: 3px solid #fff; border-radius: 14px; background: #D9F2E6; box-shadow: 0 14px 30px rgba(2, 44, 34, .22); animation: dropRot .8s cubic-bezier(.2, .8, .2, 1) both; }
+.mt-in { display: block; width: 100%; height: 100%; border-radius: 11px; overflow: hidden; transform: translateZ(0); }
 .mtile img, .mtile video { display: block; width: 100%; height: 100%; object-fit: cover; pointer-events: none; }
+/* washi tape: translucent, a faint weave, torn ends */
+.tape { position: absolute; z-index: 2; height: 20px; transform: translateX(-50%) rotate(var(--tr, 0deg)); background-image: repeating-linear-gradient(90deg, rgba(255, 255, 255, .22) 0 3px, transparent 3px 7px); clip-path: polygon(0 0, 100% 0, 96% 18%, 100% 36%, 96% 54%, 100% 72%, 96% 90%, 100% 100%, 0 100%, 4% 82%, 0 64%, 4% 46%, 0 28%, 4% 10%); pointer-events: none; }
 .lightbox { position: absolute; inset: 0; z-index: 20; display: flex; align-items: center; justify-content: center; background: rgba(2, 44, 34, .94); opacity: 0; transition: opacity .25s ease; }
 .lightbox.open { opacity: 1; }
 .lightbox[hidden] { display: none; }
@@ -259,3 +273,44 @@ img.photo { display: block; object-fit: cover; }
   .lp { opacity: 1; transform: none; }
   .card.is-active *, .card.is-active { animation-duration: .01ms !important; animation-iteration-count: 1 !important; animation-delay: 0s !important; }
 }
+
+/* ---------- 1 · The gift she opens ---------- */
+.gift-art { overflow: visible; transform-origin: 50% 95%; animation: giftHop 3.6s ease-in-out 1.8s infinite; }
+.gift-lid { transform-box: fill-box; transform-origin: 50% 100%; animation: lidPeek 3.6s ease-in-out 1.8s infinite; }
+@keyframes giftHop {
+  0%, 68%, 100% { transform: none; }
+  74% { transform: translateY(-12px) rotate(-3deg); }
+  80% { transform: translateY(0) rotate(2.5deg); }
+  86% { transform: translateY(-5px) rotate(-1deg); }
+  92% { transform: none; }
+}
+@keyframes lidPeek { 0%, 70%, 100% { transform: none; } 76% { transform: translateY(-14px) rotate(-4deg); } 84% { transform: none; } }
+.gift-glow { position: absolute; left: -20px; top: 20px; width: 260px; height: 260px; border-radius: 50%; background: radial-gradient(circle, rgba(255, 247, 234, .9), rgba(212, 255, 58, .35) 35%, rgba(212, 255, 58, 0) 68%); opacity: 0; transform: scale(.4); pointer-events: none; }
+.gift-burst { position: absolute; left: 110px; top: 150px; width: 0; height: 0; }
+.gift-burst i { position: absolute; left: 0; top: 0; width: 9px; height: 14px; border-radius: 2px; opacity: 0; }
+.is-opening .gift-art { animation: none; }
+.is-opening .gift-lid { animation: lidOff .85s cubic-bezier(.25, .7, .3, 1) both; }
+@keyframes lidOff { 0% { transform: none; } 25% { transform: translateY(14px) scaleY(.92); } 100% { transform: translate(60px, -300px) rotate(34deg); opacity: 0; } }
+.is-opening .gift-glow { animation: giftGlow .9s ease-out .12s both; }
+@keyframes giftGlow { 0% { opacity: 0; transform: scale(.4); } 40% { opacity: 1; transform: scale(1.1); } 100% { opacity: 0; transform: scale(1.5); } }
+.is-opening .gift-burst i { animation: burst 1.1s cubic-bezier(.15, .7, .3, 1) .12s both; }
+.is-opening .gift-box { animation: boxSettle .5s ease-out both; transform-box: fill-box; transform-origin: 50% 100%; }
+@keyframes boxSettle { 0% { transform: none; } 30% { transform: scaleY(.94) scaleX(1.03); } 100% { transform: none; } }
+.twinkle { animation: twinkle 2.8s ease-in-out infinite; }
+@keyframes twinkle { 0%, 100% { opacity: .25; transform: scale(.6) rotate(0); } 50% { opacity: 1; transform: scale(1) rotate(45deg); } }
+
+/* ---------- 6 · The record: a fixed shine while it spins, and the tonearm settling on */
+.vinyl-shine { border-radius: 50%; pointer-events: none; background: conic-gradient(from 210deg, rgba(255, 255, 255, 0) 0deg, rgba(255, 255, 255, .14) 22deg, rgba(255, 255, 255, 0) 50deg, rgba(255, 255, 255, 0) 180deg, rgba(255, 255, 255, .1) 202deg, rgba(255, 255, 255, 0) 230deg); -webkit-mask: radial-gradient(circle, transparent 0 57px, #000 58px); mask: radial-gradient(circle, transparent 0 57px, #000 58px); }
+.tonearm { transform-origin: 78px 46px; animation: armOn 1.2s cubic-bezier(.3, .7, .3, 1) .4s both; filter: drop-shadow(0 6px 8px rgba(0, 0, 0, .35)); }
+@keyframes armOn { from { transform: rotate(-26deg); } to { transform: none; } }
+.sp-fill { height: 100%; width: 100%; border-radius: 2px; background: #D4FF3A; transform-origin: 0 50%; transform: scaleX(0); transition: transform .3s linear; }
+
+/* ---------- 10 · The letter: folded paper and a wax seal */
+.letter { background-image: linear-gradient(to bottom, rgba(16, 38, 28, 0) 32.9%, rgba(16, 38, 28, .07) 33.3%, rgba(255, 255, 255, .7) 33.5%, rgba(16, 38, 28, 0) 34%, rgba(16, 38, 28, 0) 66.2%, rgba(16, 38, 28, .07) 66.6%, rgba(255, 255, 255, .7) 66.8%, rgba(16, 38, 28, 0) 67.3%), linear-gradient(to bottom, rgba(16, 38, 28, .025), rgba(16, 38, 28, 0) 33.3%, rgba(16, 38, 28, .03) 33.4%, rgba(16, 38, 28, 0) 66.6%, rgba(16, 38, 28, .025) 66.7%, rgba(16, 38, 28, 0)); background-attachment: local; }
+.seal { flex: none; display: block; line-height: 0; transform: rotate(-12deg); filter: drop-shadow(0 2px 2px rgba(2, 44, 34, .35)); }
+
+/* ---------- 11 · Smoke curling up from the wick when she blows */
+.smoke { position: absolute; left: 50%; top: 34px; width: 0; height: 0; pointer-events: none; }
+.smoke span { position: absolute; left: -6px; top: 0; width: 12px; height: 26px; border-radius: 50%; background: rgba(255, 247, 234, .6); filter: blur(3px); opacity: 0; }
+.is-out .smoke span { animation: smoke 2.6s ease-out .15s both; }
+@keyframes smoke { 0% { opacity: 0; transform: translate(0, 0) scale(.5); } 15% { opacity: .85; } 100% { opacity: 0; transform: translate(var(--dx, 4px), -110px) scale(2.4, 2.8); } }

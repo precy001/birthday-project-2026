@@ -15,6 +15,20 @@ const STAR = 'M50 0 57 31 82 12 67 39 100 38 70 51 96 70 63 64 70 97 50 70 30 97
 const HEART = 'M12 21s-7.5-4.6-9.6-9.3C.9 8.3 3 4.5 6.6 4.5c2.1 0 3.6 1.2 5.4 3.2 1.8-2 3.3-3.2 5.4-3.2 3.6 0 5.7 3.8 4.2 7.2C19.5 16.4 12 21 12 21z';
 const chevL = '<svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2"><path d="M10 3 5 8l5 5"/></svg>';
 const chevR = '<svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 3 5 5-5 5"/></svg>';
+/** A four-point sparkle, like the ones around the home-screen icon. */
+const sparkle = (x: number, y: number, r: number, delay: number) =>
+  `<svg class="twinkle" aria-hidden="true" width="${r * 2}" height="${r * 2}" viewBox="-1 -1 2 2" style="position:absolute;left:${x - r}px;top:${y - r}px;animation-delay:${delay}s"><path fill="#FFF7EA" d="M0 -1C.18 -.18 .18 -.18 1 0C.18 .18 .18 .18 0 1C-.18 .18 -.18 .18 -1 0C-.18 -.18 -.18 -.18 0 -1Z"/></svg>`;
+/** A strip of washi tape holding a photo down. */
+const tape = (style: string, color: string, rot: number) =>
+  `<span class="tape" aria-hidden="true" style="${style};--tr:${rot}deg;background-color:${color}"></span>`;
+/** Confetti that bursts out of the gift when she opens it: fixed spread, mostly upwards. */
+const GIFT_BURST = Array.from({ length: 30 }, (_, i) => {
+  const a = -Math.PI / 2 + ((i / 29) - 0.5) * 2.6 + (i % 3) * 0.07;
+  const r = 110 + ((i * 41) % 120);
+  const col = ['#D4FF3A', '#FFB3C7', '#FFF7EA', '#A7F3D0', '#FF8FAB'][i % 5];
+  const round = i % 4 === 1;
+  return `<i style="--x:${Math.round(Math.cos(a) * r)}px;--y:${Math.round(Math.sin(a) * r)}px;--rot:${(i * 53) % 360}deg;background:${col};animation-delay:${(i % 6) * 0.025}s${round ? ';border-radius:50%;width:10px;height:10px' : ''}"></i>`;
+}).join('');
 /** Picks a smaller font size as a line gets longer, so your words always fit their space: [up to N characters, px] steps, then the minimum. */
 const fit = (text: string, steps: [number, number][], min: number) => steps.find(([n]) => text.length <= n)?.[1] ?? min;
 /** Cards that move on by themselves stay up longer when there's more to read (about 15 characters a second). */
@@ -45,8 +59,29 @@ const hello: Card = {
   html: `
 <div aria-hidden="true" class="abs" style="right:-170px;top:-120px;width:460px;height:460px;background:#10B981;animation:morph 9s ease-in-out infinite"></div>
 <div aria-hidden="true" class="abs" style="left:-90px;bottom:130px;width:220px;height:220px;background:#047857;animation:morph 11s ease-in-out infinite reverse"></div>
-<div aria-hidden="true" class="abs" style="left:230px;top:300px;width:70px;height:70px;border-radius:50%;background:#FFB3C7;animation:pulse 2.4s ease-in-out infinite"></div>
-<svg aria-hidden="true" class="abs" width="120" height="120" viewBox="0 0 100 100" style="left:34px;top:120px;animation:spin 18s linear infinite"><path fill="#D4FF3A" d="${STAR}"/></svg>
+<div class="gift abs" aria-hidden="true" style="left:85px;top:118px;width:220px;height:300px">
+  <div class="gift-glow"></div>
+  <svg class="gift-art" width="220" height="247" viewBox="118 136 276 310" style="position:absolute;left:0;bottom:0">
+    <ellipse cx="256" cy="430" rx="150" ry="16" fill="#011C15" opacity=".45"/>
+    <g class="gift-box">
+      <rect x="146" y="262" width="220" height="164" rx="14" fill="#FFB3C7"/>
+      <rect x="146" y="262" width="220" height="26" fill="#F48FAA" opacity=".55"/>
+      <rect x="230" y="262" width="52" height="164" fill="#D4FF3A"/>
+      <rect x="230" y="262" width="52" height="10" fill="#B8E21F"/>
+    </g>
+    <g class="gift-lid">
+      <rect x="128" y="214" width="256" height="58" rx="14" fill="#FF8FAB"/>
+      <rect x="230" y="214" width="52" height="58" fill="#D4FF3A"/>
+      <path d="M256 206 C214 146 150 142 152 182 C154 214 210 218 256 206Z" fill="#D4FF3A"/>
+      <path d="M256 206 C298 146 362 142 360 182 C358 214 302 218 256 206Z" fill="#D4FF3A"/>
+      <path d="M244 200 C214 168 182 166 180 184 C178 198 212 204 244 200Z" fill="#9FC514"/>
+      <path d="M268 200 C298 168 330 166 332 184 C334 198 300 204 268 200Z" fill="#9FC514"/>
+      <rect x="238" y="186" width="36" height="34" rx="12" fill="#C3EB25"/>
+    </g>
+  </svg>
+  <div class="gift-burst">${GIFT_BURST}</div>
+  ${sparkle(14, 96, 13, 0)}${sparkle(206, 70, 9, 1.1)}${sparkle(214, 214, 7, 0.6)}${sparkle(4, 238, 6, 1.7)}
+</div>
 <div class="abs" style="left:28px;right:28px;bottom:120px;display:flex;flex-direction:column;gap:18px;color:#FFF7EA">
   <p class="up" style="font-family:var(--serif);font-style:italic;font-size:54px;line-height:1;animation-delay:.2s">${esc(C.hello.greeting)}</p>
   <h1 class="up" style="font-weight:800;font-size:52px;line-height:.95;letter-spacing:-.03em;color:#D4FF3A;animation-delay:.7s">${esc(C.hello.headline)}</h1>
@@ -106,6 +141,7 @@ const beginning: Card = {
 </div>
 ${B.photo.src ? `<p class="up abs" style="left:26px;top:252px;padding:7px 13px;border-radius:999px;border:2px solid #064E3B;color:#064E3B;font-size:13px;font-weight:700;animation-delay:.65s">${esc(B.firstText)}</p>` : ''}
 <figure class="abs" style="left:72px;top:290px;width:250px;padding:10px 10px 0;background:#FFF7EA;box-shadow:0 22px 44px rgba(2,44,34,.28);animation:dropTilt 1s .8s cubic-bezier(.2,.8,.2,1) both">
+  ${tape('left:50%;top:-13px;width:74px', 'rgba(212,255,58,.78)', -4)}
   ${B.photo.src ? photo(B.photo, 'width:230px;height:236px', 'background:#F7D5DE;color:#6B2D3E;font-size:13px;font-weight:500') : firstChat()}
   <figcaption style="font-family:var(--serif);font-style:italic;font-size:22px;text-align:center;padding:8px 0 10px;color:#064E3B">${esc(B.caption)}</figcaption>
 </figure>
@@ -198,6 +234,14 @@ const song: Card = {
 <div aria-hidden="true" class="abs" style="left:60px;top:160px;width:270px;height:270px;border-radius:50%;background:repeating-radial-gradient(circle,#0B0F0D 0 3px,#1C2520 3px 4px);box-shadow:0 24px 50px rgba(0,0,0,.4);display:flex;align-items:center;justify-content:center;animation:spin 7s linear infinite">
   ${S.cover.src ? photo(S.cover, 'width:112px;height:112px;border-radius:50%', 'background:#A7F3D0;color:#064E3B') : recordLabel()}
 </div>
+<div class="vinyl-shine abs" aria-hidden="true" style="left:60px;top:160px;width:270px;height:270px"></div>
+<svg class="tonearm abs" aria-hidden="true" width="110" height="230" viewBox="0 0 110 230" style="left:262px;top:128px">
+  <rect x="78" y="22" width="22" height="16" rx="4" fill="#2A332E" transform="rotate(-22 89 30)"/>
+  <path d="M78 46 L44 168 L30 196" fill="none" stroke="#DCE3DE" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect x="18" y="188" width="22" height="30" rx="4" fill="#2A332E" transform="rotate(28 29 203)"/>
+  <circle cx="78" cy="46" r="19" fill="#1C2520" stroke="#3E4C45" stroke-width="2"/>
+  <circle cx="78" cy="46" r="8" fill="#C9D3CE"/>
+</svg>
 <div class="abs" style="left:26px;right:26px;top:452px;display:flex;flex-direction:column;gap:6px;color:#FFF7EA">
   <div class="up" style="display:flex;align-items:center;gap:10px;animation-delay:.6s">
     <div aria-hidden="true" style="display:flex;align-items:flex-end;gap:3px;height:22px"><span class="eq"></span><span class="eq" style="animation-delay:.2s"></span><span class="eq" style="animation-delay:.4s"></span><span class="eq" style="animation-delay:.1s"></span></div>
@@ -205,6 +249,10 @@ const song: Card = {
   </div>
   <p class="up" style="margin-top:4px;font-weight:800;font-size:34px;line-height:1;letter-spacing:-.03em;text-wrap:balance;animation-delay:.8s">${esc(S.title)}</p>
   <p class="up" style="font-size:20px;font-weight:500;color:#A7F3D0;animation-delay:.9s">${esc(S.artist)}</p>
+  <div class="up sp" aria-hidden="true" style="margin-top:12px;animation-delay:1.1s">
+    <div style="height:4px;border-radius:2px;background:rgba(255,247,234,.22);overflow:hidden"><div class="sp-fill"></div></div>
+    <div style="margin-top:7px;display:flex;justify-content:space-between;font-size:12px;font-weight:600;color:#A7F3D0;font-variant-numeric:tabular-nums"><span class="sp-now">0:00</span><span class="sp-total"></span></div>
+  </div>
   <p class="up" style="margin-top:18px;font-family:var(--serif);font-style:italic;font-size:${fit(S.line, [[60, 28], [110, 24]], 21)}px;line-height:1.1;animation-delay:1.8s">${esc(S.line)}</p>
 </div>
 ${nav(['rgba(255,247,234,.5)', '#FFF7EA'], { bg: '#FFF7EA', fg: '#022C22' })}`,
@@ -311,7 +359,8 @@ ${M.items
       m.type === 'video'
         ? `<video data-src="${esc(m.tile)}" data-poster="${esc(m.poster ?? '')}" muted playsinline loop preload="none" disablepictureinpicture aria-hidden="true"></video>`
         : `<img data-src="${esc(m.tile)}" alt="" decoding="async">`;
-    return `<button class="mtile" data-action="view" data-i="${i}" aria-label="Open: ${esc(m.alt)}" style="--r:${t.r}deg;left:${t.left}px;top:${t.top}px;animation-delay:${(0.3 + i * 0.12).toFixed(2)}s">${media}</button>`;
+    const tapeColor = ['rgba(255,179,199,.85)', 'rgba(212,255,58,.8)', 'rgba(167,243,208,.85)'][i % 3];
+    return `<button class="mtile" data-action="view" data-i="${i}" aria-label="Open: ${esc(m.alt)}" style="--r:${t.r}deg;left:${t.left}px;top:${t.top}px;animation-delay:${(0.3 + i * 0.12).toFixed(2)}s"><span class="mt-in">${media}</span>${tape('left:50%;top:-12px;width:50px', tapeColor, [-6, 4, -3, 5, -4, 3][i])}</button>`;
   })
   .join('')}
 <svg aria-hidden="true" class="abs" width="60" height="60" viewBox="0 0 24 24" style="left:318px;top:516px;z-index:3;animation:beat 1.6s ease-in-out infinite"><path fill="#FF8FAB" d="${HEART}"/></svg>
@@ -332,7 +381,10 @@ const letter: Card = {
   ${L.salutation ? `<p class="lp" style="font-style:italic;font-size:30px;line-height:1.1;color:#064E3B">${esc(L.salutation)}</p>` : ''}
   ${L.paragraphs.map((p) => `<p class="lp" style="font-size:20px;line-height:1.4">${esc(p)}</p>`).join('')}
   <p class="lp" style="font-style:italic;font-size:27px;line-height:1.15;color:#064E3B">${esc(L.closing)}</p>
-  <p class="lp" style="font-size:20px;text-align:right;color:#4A5E54">${esc(L.signature)}</p>
+  <div class="lp" style="display:flex;align-items:center;justify-content:flex-end;gap:16px">
+    <p style="font-size:20px;color:#4A5E54">${esc(L.signature)}</p>
+    <span class="seal" aria-hidden="true"><svg width="60" height="60" viewBox="0 0 60 60"><defs><radialGradient id="wax" cx="40%" cy="35%" r="70%"><stop offset="0" stop-color="#0F9468"/><stop offset=".7" stop-color="#047857"/><stop offset="1" stop-color="#05654A"/></radialGradient></defs><path d="M58.8 30.0 L59.3 35.2 L55.8 39.4 L53.3 43.5 L51.8 48.3 L47.9 51.4 L43.2 52.8 L38.8 54.2 L34.3 54.2 L30.0 54.5 L25.3 56.9 L20.3 56.8 L16.6 53.2 L12.6 50.8 L7.9 48.6 L5.1 44.4 L3.4 39.7 L2.7 34.8 L4.8 30.0 L6.1 25.8 L5.1 20.9 L6.6 16.5 L10.5 13.6 L13.2 10.0 L16.2 6.0 L20.4 3.5 L24.9 1.0 L30.0 0.5 L34.6 3.7 L38.7 6.0 L43.6 6.4 L47.3 9.4 L49.2 13.9 L51.8 17.4 L54.1 21.2 L55.9 25.4Z" fill="url(#wax)"/><circle cx="30" cy="30" r="19.5" fill="#05694C"/><circle cx="30" cy="30" r="20.5" fill="none" stroke="rgba(255,255,255,.2)" stroke-width="1.3"/><circle cx="30" cy="30" r="18.6" fill="none" stroke="rgba(2,44,34,.3)" stroke-width="1.6"/><path transform="translate(19.6 19.4) scale(.88)" fill="rgba(255,255,255,.22)" d="M12 21s-7.5-4.6-9.6-9.3C.9 8.3 3 4.5 6.6 4.5c2.1 0 3.6 1.2 5.4 3.2 1.8-2 3.3-3.2 5.4-3.2 3.6 0 5.7 3.8 4.2 7.2C19.5 16.4 12 21 12 21z"/><path transform="translate(19 18.6) scale(.88)" fill="#034D37" d="M12 21s-7.5-4.6-9.6-9.3C.9 8.3 3 4.5 6.6 4.5c2.1 0 3.6 1.2 5.4 3.2 1.8-2 3.3-3.2 5.4-3.2 3.6 0 5.7 3.8 4.2 7.2C19.5 16.4 12 21 12 21z"/></svg></span>
+  </div>
 </article>
 <button class="abs up voice" data-action="voice" aria-label="${esc(L.voiceLabel)}" style="left:18px;top:692px;z-index:6;height:50px;padding:0 20px 0 16px;border-radius:25px;border:1px solid #FFB3C7;background:transparent;color:#FFB3C7;display:flex;align-items:center;gap:12px;font-family:var(--sans);font-weight:700;font-size:15px;animation-delay:4s">
   <svg class="i-play" aria-hidden="true" width="14" height="14" viewBox="0 0 14 14" fill="currentColor"><path d="M3 1.5v11L12.5 7z"/></svg>
@@ -367,12 +419,24 @@ ${CONFETTI.map(([l, w, h, c, d, dur, round]) => `<span class="cf" aria-hidden="t
   <div style="display:flex;white-space:nowrap;animation:marquee 10s linear infinite;font-weight:800;font-size:19px;text-transform:uppercase;color:#022C22"><span style="padding-right:20px">${esc(Y.ticker)}</span><span style="padding-right:20px">${esc(Y.ticker)}</span></div>
 </div>
 <div class="abs" style="left:24px;right:24px;top:118px;display:flex;flex-direction:column;align-items:center;gap:14px;text-align:center;color:#FFF7EA">
-  <button class="candle" data-action="blow" aria-label="Blow out the candle" style="position:relative;width:120px;height:190px;padding:0;border:0;background:transparent;display:flex;flex-direction:column;align-items:center;justify-content:flex-end">
-    <div class="glow" style="position:absolute;top:-20px;left:50%;width:200px;height:200px;margin-left:-100px;border-radius:50%;background:radial-gradient(circle,rgba(255,226,150,.4),rgba(255,226,150,0) 65%)"></div>
-    <div class="burst" style="position:absolute;left:50%;top:44px;width:0;height:0">${BURST}</div>
+  <button class="candle" data-action="blow" aria-label="Blow out the candle" style="position:relative;width:230px;height:196px;padding:0;border:0;background:transparent;display:flex;flex-direction:column;align-items:center;justify-content:flex-end">
+    <div class="glow" style="position:absolute;top:-58px;left:50%;width:220px;height:220px;margin-left:-110px;border-radius:50%;background:radial-gradient(circle,rgba(255,226,150,.42),rgba(255,226,150,0) 65%)"></div>
+    <div class="burst" style="position:absolute;left:50%;top:40px;width:0;height:0">${BURST}</div>
+    <div class="smoke" aria-hidden="true"><span></span><span style="--dx:-14px;animation-delay:.35s"></span><span style="--dx:10px;animation-delay:.7s"></span></div>
     <div class="flame-wrap"><div class="flame" style="width:22px;height:40px;margin-bottom:2px;border-radius:50% 50% 50% 50% / 62% 62% 38% 38%;background:#FFE296;box-shadow:0 0 26px 8px rgba(255,226,150,.55);transform-origin:50% 100%;animation:flicker 1.4s ease-in-out infinite"></div></div>
-    <div style="width:2px;height:10px;background:#1A1A14"></div>
-    <div style="width:36px;height:118px;border-radius:5px 5px 2px 2px;background:repeating-linear-gradient(135deg,#FFF7EA 0 12px,#FFB3C7 12px 22px)"></div>
+    <div style="width:2px;height:8px;background:#1A1A14"></div>
+    <div style="position:relative;z-index:1;width:24px;height:64px;margin-bottom:-26px;border-radius:5px 5px 2px 2px;background:repeating-linear-gradient(135deg,#FFF7EA 0 10px,#FFB3C7 10px 18px)"></div>
+    <svg width="230" height="110" viewBox="0 0 230 110" style="display:block">
+      <ellipse cx="115" cy="98" rx="110" ry="10" fill="#065F46"/>
+      <ellipse cx="115" cy="95" rx="104" ry="9" fill="#D1FAE5"/>
+      <rect x="27" y="30" width="176" height="64" rx="12" fill="#FFF7EA"/>
+      <rect x="27" y="66" width="176" height="7" fill="#FFB3C7"/>
+      <rect x="183" y="30" width="20" height="64" rx="10" fill="#022C22" opacity=".06"/>
+      <path fill="#FF8FAB" d="M27 44 Q27 24 47 24 H183 Q203 24 203 44 V48 Q203 54 198 54 Q193 54 193 48 V47 Q193 62 186 62 Q179 62 179 50 Q179 46 172 46 Q165 46 165 52 Q165 57 159 57 Q153 57 153 49 Q153 46 146 46 Q139 46 139 56 Q139 68 131 68 Q123 68 123 52 Q123 46 116 46 Q109 46 109 50 Q109 55 103 55 Q97 55 97 48 Q97 46 90 46 Q83 46 83 58 Q83 65 76 65 Q69 65 69 52 Q69 46 62 46 Q55 46 55 50 Q55 54 50 54 Q45 54 45 47 Q45 46 38 46 Q31 46 31 53 Q31 58 28 58 Q27 58 27 52Z"/>
+      <g fill="#D4FF3A"><rect x="52" y="31" width="9" height="3" rx="1.5" transform="rotate(-25 56 32)"/><rect x="150" y="34" width="9" height="3" rx="1.5" transform="rotate(30 154 35)"/><rect x="104" y="80" width="9" height="3" rx="1.5" transform="rotate(-15 108 81)"/></g>
+      <g fill="#FFF7EA"><rect x="78" y="34" width="9" height="3" rx="1.5" transform="rotate(35 82 35)"/><rect x="170" y="31" width="9" height="3" rx="1.5" transform="rotate(-30 174 32)"/></g>
+      <g fill="#047857"><rect x="130" y="31" width="9" height="3" rx="1.5" transform="rotate(-40 134 32)"/><rect x="62" y="80" width="9" height="3" rx="1.5" transform="rotate(25 66 81)"/><rect x="150" y="82" width="9" height="3" rx="1.5" transform="rotate(-30 154 83)"/></g>
+    </svg>
   </button>
   <p class="up" style="margin-top:8px;font-size:14px;font-weight:700;letter-spacing:.18em;text-transform:uppercase;color:#D4FF3A">${esc(Y.date)}</p>
   <p class="up" style="font-family:var(--serif);font-style:italic;font-size:48px;line-height:1;animation-delay:.3s">${esc(Y.lead)}</p>
