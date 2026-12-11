@@ -161,7 +161,7 @@ export const content = {
     ],
     closing: "Happy birthday once again my baby girl!❤️",
     signature: '— Tife',
-    voiceLabel: 'Hear me say it',
+    voiceLabel: 'Tap to play',
     voice: 'audio/voice-note.mp3', // 🎵 your voice note; the button only shows once this file exists
   },
 
